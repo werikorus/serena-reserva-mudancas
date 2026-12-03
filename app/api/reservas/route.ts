@@ -48,6 +48,52 @@ export async function GET(req: Request) {
   try {
     const auth = await authenticate(req);
     if (!auth) return reply({ error: 'Entre com sua conta Google.' }, 401);
+    const params = new URL(req.url).searchParams;
+    if (params.has('page')) {
+      const page = Number(params.get('page'));
+      const block = Number(params.get('block') ?? 0);
+      const date = params.get('date') ?? '';
+      const slotBlock = Number(params.get('slotBlock') ?? 0);
+      const slotDate = params.get('slotDate') ?? '';
+      const from = (page - 1) * 10;
+      const validDate = (value: string) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value);
+      const blocks = [0, 1, 2, 3, 4, 5];
+      if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(from + 9) ||
+          !blocks.includes(block) || !blocks.includes(slotBlock) || !validDate(date) || !validDate(slotDate)) {
+        return reply({ error: 'Página ou filtros inválidos.' }, 400);
+      }
+
+      const table = auth.client.from('reservas');
+      const list = table.select(columns, { count: 'exact' });
+      if (block) list.eq('bloco', block);
+      if (date) list.eq('data', date);
+
+      const [result, overall, availability] = await Promise.all([
+        list.order('data').order('inicio').order('id').range(from, from + 9),
+        block || date ? table.select('id', { count: 'exact', head: true }) : null,
+        slotBlock && slotDate ? table.select(columns).eq('bloco', slotBlock).eq('data', slotDate) : null,
+      ]);
+      if ((result.error && result.status !== 416) || overall?.error || availability?.error) {
+        return reply({ error: 'Não foi possível consultar reservas.' }, 500);
+      }
+      let count = result.count;
+      if (result.status === 416 && count === null) {
+        const recount = table.select('id', { count: 'exact', head: true });
+        if (block) recount.eq('bloco', block);
+        if (date) recount.eq('data', date);
+        const { count: recovered, error } = await recount;
+        if (error) return reply({ error: 'Não foi possível consultar reservas.' }, 500);
+        count = recovered;
+      }
+      return reply({
+        reservas: (result.data ?? []).map(row => visibleRow(row, auth)),
+        availability: (availability?.data ?? []).map(row => visibleRow(row, auth)),
+        count: count ?? 0,
+        total: overall?.count ?? count ?? 0,
+        master: auth.master,
+      });
+    }
+
     const { data, error } = await auth.client.from('reservas').select(columns).order('data').order('inicio');
     if (error) return reply({ error: 'Não foi possível consultar reservas.' }, 500);
     return reply({ reservas: data.map(row => visibleRow(row, auth)), master: auth.master });

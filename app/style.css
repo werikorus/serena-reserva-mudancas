@@ -31,7 +31,7 @@ button:disabled { cursor: not-allowed; }
 }
 .sidebar nav { display: grid; gap: 6px; margin-top: 48px; }
 .sidebar nav a { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; color: #d6dff3; font-size: .9375rem; }
-.sidebar nav a:hover, .sidebar nav a:focus-visible { background: #24365e; color: white; }
+.sidebar nav a:hover, .sidebar nav a:focus-visible, .sidebar nav a[aria-current="page"] { background: #24365e; color: white; }
 .sidebar nav span { width: 20px; text-align: center; font-size: 1.15rem; color: #a9baff; }
 .sidebar-note { margin-top: auto; border-top: 1px solid #33415f; padding: 16px 8px 0; color: #b8c5df; font-size: .8125rem; }
 
@@ -62,10 +62,13 @@ h1 { font-size: clamp(1.95rem, 4vw, 3rem); font-weight: 750; letter-spacing: -.0
 dt { color: var(--muted); font-size: .875rem; font-weight: 600; }
 dd { font-size: 1.65rem; font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; }
 
-.workspace { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.workspace:not([hidden]) { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.workspace .reservation-form { max-width: none; }
+.workspace .reservations { max-height: 365px; overflow: auto; scrollbar-gutter: stable; }
 .panel { min-width: 0; border: 1px solid var(--line); border-radius: 17px; background: white; padding: clamp(16px, 2vw, 24px); box-shadow: 0 2px 5px #16284906; }
 .panel-heading { margin-bottom: 18px; }
-h2 { font-weight: 740; font-size: 1.25rem; letter-spacing: -.025em; }
+.panel h1 { font-weight: 740; font-size: clamp(1.55rem, 3vw, 2rem); }
+.reservation-form { max-width: 760px; }
 .panel-heading p { margin-top: 4px; color: var(--muted); font-size: .9375rem; }
 form, .filters { display: grid; gap: 15px; }
 fieldset { min-width: 0; }
@@ -95,9 +98,6 @@ select {
 .cancel-edit { color: var(--blue); font-weight: 650; padding: 3px; }
 
 .filters { gap: 10px; margin-bottom: 13px; }
-.check { display: flex; align-items: center; gap: 8px; min-height: 26px; }
-.check input { width: 16px; height: 16px; accent-color: var(--blue); }
-.reservations { max-height: 365px; overflow: auto; scrollbar-gutter: stable; padding-right: 6px; }
 .reservations li { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; min-height: 62px; padding: 9px 0; border-top: 1px solid var(--line); }
 .block-badge { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 9px; background: #e9eeff; color: #2445ad; font-size: .875rem; font-weight: 750; }
 .reservation-info { flex: 1 1 150px; font-size: .875rem; }
@@ -111,15 +111,14 @@ select {
 .feedback.error { background: #fff0f2; color: #9d2042; }
 .feedback button { font-weight: 700; text-decoration: underline; }
 
-.pending { margin-top: 20px; }
 .pending ul { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .pending li { padding: 11px 12px; background: #fff8e9; border-radius: 9px; border-left: 3px solid #d59836; font-size: .875rem; }
 .pending li span { display: block; margin-top: 4px; color: #665333; }
 footer { padding-top: 20px; color: var(--muted); font-size: .8125rem; }
 
 @media (max-width: 1080px) {
+  .workspace:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   .dashboard { grid-template-columns: 180px minmax(0,1fr); }
-  .workspace { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 720px) {
   .dashboard { display: block; }
@@ -149,3 +148,8 @@ footer { padding-top: 20px; color: var(--muted); font-size: .8125rem; }
 .google-login:hover:not(:disabled) { border-color: var(--blue); background: #eef2ff; }
 .google-login:disabled { opacity: .65; }
 .google-login span { color: var(--blue); font-size: 1.2rem; }
+
+.pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: .875rem; color: var(--muted); }
+.pagination button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--blue); font-weight: 650; }
+.pagination button:hover:not(:disabled) { background: #eef2ff; }
+.pagination button:disabled { color: var(--muted); opacity: .6; }
