@@ -39,14 +39,18 @@ main { width: min(100%, 1536px); margin-inline: auto; padding: 0 clamp(18px, 3vw
 .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 66px; font-size: .9375rem; font-weight: 650; }
 .today { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .hero {
-  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap;
-  justify-content: space-between; align-items: center; gap: 22px; border-radius: 20px;
-  padding: clamp(24px, 4vw, 46px); background: linear-gradient(110deg, #192d76, #284cbd 72%, #3459d0); color: white;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 22px; min-height: clamp(210px, 23vw, 310px); border-radius: 20px;
+  padding: clamp(24px, 4vw, 46px); color: white; background-color: #192d76;
+  background-image: linear-gradient(90deg, #14235a 0%, #182a68ec 26%, #17295965 55%, #17295908 85%), url('/portaria-serena.webp');
+  background-position: center, center 57%; background-size: cover; background-repeat: no-repeat;
 }
-.hero::before {
-  content: ""; position: absolute; z-index: -1; top: 50%; right: -75px; transform: translateY(-50%);
-  width: 340px; aspect-ratio: 1; border: 1px solid #ffffff26; border-radius: 50%;
-  box-shadow: 0 0 0 34px #ffffff0f, 0 0 0 68px #ffffff0d, 0 0 0 102px #ffffff0b;
+@media (max-width: 640px) {
+  .hero {
+    align-content: end; min-height: 280px;
+    background-image: linear-gradient(0deg, #14235a 0%, #182a68e6 34%, #17295920 76%), url('/portaria-serena.webp');
+    background-position: center, 62% 55%;
+  }
 }
 h1 { font-size: clamp(1.95rem, 4vw, 3rem); font-weight: 750; letter-spacing: -.045em; line-height: 1.1; }
 .hero p { color: #e4ebff; margin-top: 10px; }
