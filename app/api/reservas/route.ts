@@ -1,0 +1,101 @@
+import { createClient } from '@supabase/supabase-js';
+import { NextResponse } from 'next/server';
+
+export const dynamic = 'force-dynamic';
+
+function db() {
+  return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+function reply(data: unknown, status = 200) {
+  return NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+async function authenticate(req: Request) {
+  const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) return null;
+  const client = db();
+  const { data: { user }, error } = await client.auth.getUser(token);
+  if (error || !user || user.app_metadata.provider !== 'google') return null;
+  const { data } = await client.auth.getClaims(token);
+  if (!data?.claims.amr?.some(method => (typeof method === 'string' ? method : method.method) === 'oauth')) return null;
+  const google = user.identities?.find(identity => identity.provider === 'google')?.identity_data;
+  if (!google) return null;
+  const masterEmails = [process.env.ZARA_GOOGLE_EMAIL, process.env.ADDITIONAL_MASTER_GOOGLE_EMAILS]
+    .flatMap(value => (value ?? '').split(','))
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean);
+  const master = google.email_verified === true && typeof google.email === 'string' &&
+    masterEmails.includes(google.email.toLowerCase());
+  return { client, user, master };
+}
+
+const columns = 'id,bloco,apartamento,data,inicio,owner_id';
+type Row = { id: number; bloco: number; apartamento: string; data: string; inicio: number; owner_id: string | null };
+
+function visibleRow({ owner_id, ...row }: Row, auth: NonNullable<Awaited<ReturnType<typeof authenticate>>>) {
+  return { ...row, canManage: auth.master || owner_id === auth.user.id };
+}
+
+function today() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
+export async function GET(req: Request) {
+  try {
+    const auth = await authenticate(req);
+    if (!auth) return reply({ error: 'Entre com sua conta Google.' }, 401);
+    const { data, error } = await auth.client.from('reservas').select(columns).order('data').order('inicio');
+    if (error) return reply({ error: 'Não foi possível consultar reservas.' }, 500);
+    return reply({ reservas: data.map(row => visibleRow(row, auth)), master: auth.master });
+  } catch {
+    return reply({ error: 'Não foi possível consultar reservas.' }, 500);
+  }
+}
+
+async function save(req: Request, edit: boolean) {
+  try {
+    const auth = await authenticate(req);
+    if (!auth) return reply({ error: 'Entre com sua conta Google.' }, 401);
+    const { bloco, apartamento, data, inicio, id } = await req.json().catch(() => ({})) ?? {};
+    if (!Number.isInteger(bloco) || bloco < 1 || bloco > 5 ||
+        typeof apartamento !== 'string' || !/^\d{3}$/.test(apartamento) ||
+        typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data) ||
+        (!auth.master && data < today()) || ![8, 10, 12, 14, 16, 18].includes(inicio) ||
+        (edit && !Number.isSafeInteger(id))) {
+      return reply({ error: 'Dados inválidos ou data passada.' }, 400);
+    }
+    const table = auth.client.from('reservas');
+    const row = { bloco, apartamento, data, inicio };
+    const query = edit ? table.update(row).eq('id', id) : table.insert({ ...row, owner_id: auth.user.id });
+    if (edit && !auth.master) query.eq('owner_id', auth.user.id);
+    const { data: result, error } = await query.select(columns).maybeSingle();
+    if (error) return reply({ error: error.code === '23505' ? 'Horário já reservado neste bloco.' : 'Não foi possível salvar a reserva.' }, error.code === '23505' ? 409 : 400);
+    if (!result) return reply({ error: 'Reserva indisponível para edição.' }, 403);
+    return reply(visibleRow(result, auth));
+  } catch {
+    return reply({ error: 'Falha ao salvar.' }, 500);
+  }
+}
+
+export const POST = (req: Request) => save(req, false);
+export const PATCH = (req: Request) => save(req, true);
+
+export async function DELETE(req: Request) {
+  try {
+    const auth = await authenticate(req);
+    if (!auth) return reply({ error: 'Entre com sua conta Google.' }, 401);
+    const { id } = await req.json().catch(() => ({})) ?? {};
+    if (!Number.isSafeInteger(id)) return reply({ error: 'Reserva inválida.' }, 400);
+    const query = auth.client.from('reservas').delete().eq('id', id);
+    if (!auth.master) query.eq('owner_id', auth.user.id);
+    const { data, error } = await query.select('id').maybeSingle();
+    if (error) return reply({ error: 'Falha ao excluir.' }, 500);
+    if (!data) return reply({ error: 'Reserva indisponível para exclusão.' }, 403);
+    return reply({ ok: true });
+  } catch {
+    return reply({ error: 'Falha ao excluir.' }, 500);
+  }
+}
