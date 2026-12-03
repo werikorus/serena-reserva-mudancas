@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -73,17 +74,29 @@ export default function Dashboard({ url, publicKey }: { url?: string; publicKey?
 
   return (
     <main className="login-shell">
-      <section className="login-card" aria-labelledby="login-heading">
-        <span className="brand-icon" aria-hidden="true">▦</span>
-        <h1 id="login-heading">Agenda de mudanças</h1>
-        <p>Entre com sua conta Google para consultar e reservar horários de mudança.</p>
-        <button type="button" className="google-login" onClick={signIn} disabled={checking || signingIn || !client}>
-          <span aria-hidden="true">G</span>
-          {checking ? 'Verificando sessão…' : signingIn ? 'Abrindo o Google…' : 'Entrar com Google'}
-        </button>
-        {!checking && !client && <p role="status">O login ainda precisa ser configurado.</p>}
-        {authError && <p role="alert">{authError}</p>}
-      </section>
+      <div className="login-layout">
+        <figure className="login-photo">
+          <Image
+            src="/portaria-serena.webp"
+            alt="Fachada e portaria do Residencial Serena"
+            fill
+            priority
+            sizes="(max-width: 680px) 100vw, 560px"
+          />
+          <figcaption>Residencial Serena</figcaption>
+        </figure>
+        <section className="login-card" aria-labelledby="login-heading">
+          <span className="brand-icon" aria-hidden="true">▦</span>
+          <h1 id="login-heading">Agenda de mudanças</h1>
+          <p>Entre com sua conta Google para consultar e reservar horários de mudança.</p>
+          <button type="button" className="google-login" onClick={signIn} disabled={checking || signingIn || !client}>
+            <span aria-hidden="true">G</span>
+            {checking ? 'Verificando sessão…' : signingIn ? 'Abrindo o Google…' : 'Entrar com Google'}
+          </button>
+          {!checking && !client && <p role="status">O login ainda precisa ser configurado.</p>}
+          {authError && <p className="login-error" role="alert">{authError}</p>}
+        </section>
+      </div>
     </main>
   );
 }
