@@ -320,7 +320,9 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
             <li><strong>Bloco 05 · Apto 109</strong><span>Conflito com o Apto 204 em 19/12, das 10h às 12h. A reserva do 204 foi mantida provisoriamente.</span></li>
           </ul>
         </section>
-        <footer>Agenda do condomínio</footer>
+        <footer>
+          Desenvolvido por <a className="font-semibold text-blue-700 underline underline-offset-2" href="https://www.linkedin.com/in/werikorus/" target="_blank" rel="noopener noreferrer">Werik</a>
+        </footer>
       </main>
     </div>
   );
