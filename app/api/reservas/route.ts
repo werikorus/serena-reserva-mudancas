@@ -32,6 +32,7 @@ async function authenticate(req: Request) {
   return { client, user, master };
 }
 
+const slotConflict = 'Esse horário já está reservado para este bloco nessa data. Escolha outro horário.';
 const columns = 'id,bloco,apartamento,data,inicio,owner_id';
 type Row = { id: number; bloco: number; apartamento: string; data: string; inicio: number; owner_id: string | null };
 
@@ -68,11 +69,18 @@ async function save(req: Request, edit: boolean) {
       return reply({ error: 'Dados inválidos ou data passada.' }, 400);
     }
     const table = auth.client.from('reservas');
+    const availability = table.select('id').eq('bloco', bloco).eq('data', data).eq('inicio', inicio);
+    if (edit) availability.neq('id', id);
+    const { data: conflicts, error: availabilityError } = await availability.limit(1);
+    if (availabilityError) return reply({ error: 'Não foi possível confirmar a disponibilidade do horário.' }, 500);
+    if (conflicts.length) return reply({ error: slotConflict }, 409);
+
     const row = { bloco, apartamento, data, inicio };
     const query = edit ? table.update(row).eq('id', id) : table.insert({ ...row, owner_id: auth.user.id });
     if (edit && !auth.master) query.eq('owner_id', auth.user.id);
     const { data: result, error } = await query.select(columns).maybeSingle();
-    if (error) return reply({ error: error.code === '23505' ? 'Horário já reservado neste bloco.' : 'Não foi possível salvar a reserva.' }, error.code === '23505' ? 409 : 400);
+    if (error?.code === '23505') return reply({ error: slotConflict }, 409);
+    if (error) return reply({ error: 'Não foi possível salvar a reserva.' }, 400);
     if (!result) return reply({ error: 'Reserva indisponível para edição.' }, 403);
     return reply(visibleRow(result, auth));
   } catch {
