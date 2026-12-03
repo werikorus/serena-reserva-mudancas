@@ -231,6 +231,11 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
     if (canSave) void mutate(edit === null ? 'POST' : 'PATCH', { id: edit, bloco, apartamento: apt, data, inicio });
   }
 
+  function goToPage(nextPage: number) {
+    setNotice(previous => previous?.area === 'list' ? null : previous);
+    setPage(nextPage);
+  }
+
   function startEdit(r: Reserva) {
     setNotice(null);
     setEdit(r.id);
@@ -300,8 +305,8 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
             <div className="panel-heading"><h1>Agendamentos</h1><p>{ready ? `${resultCount} ${resultCount === 1 ? 'reserva encontrada' : 'reservas encontradas'}` : 'Consulte as reservas por bloco ou por data.'}</p></div>
             {notice?.area === 'list' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
             <div className="fields filters">
-              <label>Filtrar bloco<select value={filter} onChange={e => { setFilter(Number(e.target.value)); setPage(1); }}><option value={0}>Todos os blocos</option>{blocos.map(n => <option key={n} value={n}>Bloco {numero(n)}</option>)}</select></label>
-              <label>Filtrar data<input type="date" value={filterDate} onChange={e => { setFilterDate(e.target.value); setPage(1); }} /></label>
+              <label>Filtrar bloco<select value={filter} onChange={e => { setFilter(Number(e.target.value)); goToPage(1); }}><option value={0}>Todos os blocos</option>{blocos.map(n => <option key={n} value={n}>Bloco {numero(n)}</option>)}</select></label>
+              <label>Filtrar data<input type="date" value={filterDate} onChange={e => { setFilterDate(e.target.value); goToPage(1); }} /></label>
             </div>
             {filtered.length > 0 ? (
               <ul className="reservations" aria-label="Lista de agendamentos">
@@ -317,9 +322,9 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
             ) : <div className="empty">{ready ? 'Nenhuma reserva para os filtros selecionados.' : loadError ? 'Reservas indisponíveis no momento.' : 'Carregando reservas…'}</div>}
             {pageCount > 1 && (
               <nav className="pagination" aria-label="Páginas de agendamentos">
-                <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button>
+                <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>Anterior</button>
                 <span aria-live="polite">Página {page} de {pageCount}</span>
-                <button type="button" disabled={page === pageCount} onClick={() => setPage(page + 1)}>Próxima</button>
+                <button type="button" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>Próxima</button>
               </nav>
             )}
           </section>
