@@ -278,26 +278,54 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
         {loadError && !showPending && !showCharts && <div role="alert" className="feedback error">Não foi possível carregar as reservas. <button type="button" onClick={load}>Tentar novamente</button></div>}
 
         <div className={showOverview ? 'workspace' : undefined} hidden={showPending || showCharts}>
-          <section id="nova-reserva" className="panel reservation-form" hidden={showAppointments || showPending}>
-            <div className="panel-heading"><h1>{edit === null ? 'Nova reserva' : 'Editar reserva'}</h1><p>Cada bloco aceita uma reserva por data e horário.</p></div>
-            <form onSubmit={submit}>
-              <fieldset><legend>Bloco</legend><div className="blocks">{blocos.map(n => <button type="button" key={n} aria-pressed={bloco === n} onClick={() => { setBloco(n); setInicio(null); }}>{numero(n)}</button>)}</div></fieldset>
-              <div className="fields">
-                <label>Apartamento<input ref={appointment} value={apt} inputMode="numeric" maxLength={3} placeholder="Ex.: 106" onChange={e => setApt(e.target.value.replace(/\D/g, ''))} /></label>
-                <label>Data<input type="date" min={master ? undefined : hoje()} value={data} onChange={e => { setData(e.target.value); setInicio(null); }} /></label>
+          <section id="nova-reserva" className={showReservation ? undefined : 'panel reservation-form'} hidden={showAppointments || showPending}>
+            {showReservation ? (
+              <header className="reservation-banner">
+                <span className="reservation-banner-icon"><Icon name={edit === null ? 'calendarPlus' : 'pencil'} /></span>
+                <div>
+                  <h1>{edit === null ? 'Nova reserva' : 'Editar reserva'}</h1>
+                  <p>Informe o bloco e o apartamento e escolha um horário para a mudança.</p>
+                </div>
+              </header>
+            ) : (
+              <div className="panel-heading"><h1>{edit === null ? 'Nova reserva' : 'Editar reserva'}</h1><p>Cada bloco aceita uma reserva por data e horário.</p></div>
+            )}
+            <form className={showReservation ? 'reservation-layout' : undefined} onSubmit={submit}>
+              <div className={showReservation ? 'panel reservation-fields' : 'reservation-fields'}>
+                {showReservation && <h2>Dados do agendamento</h2>}
+                <fieldset><legend>Bloco</legend><div className="blocks">{blocos.map(n => <button type="button" key={n} aria-pressed={bloco === n} onClick={() => { setBloco(n); setInicio(null); }}>{numero(n)}</button>)}</div></fieldset>
+                <div className="fields">
+                  <label>Apartamento<input ref={appointment} value={apt} inputMode="numeric" maxLength={3} placeholder="Ex.: 106" onChange={e => setApt(e.target.value.replace(/\D/g, ''))} /></label>
+                  <label>Data<input type="date" min={master ? undefined : hoje()} value={data} onChange={e => { setData(e.target.value); setInicio(null); }} /></label>
+                </div>
+                <fieldset><legend>Horários da mudança</legend><div className="slots">{slots.map(h => {
+                  const reservation = occupied(h);
+                  const unavailable = blocked(h);
+                  return <button type="button" key={h} disabled={!ready || !data || Boolean(reservation) || unavailable} aria-pressed={inicio === h && !reservation} onClick={() => { setInicio(h); setNotice(null); }}>
+                    <strong>{horario(h)}</strong>
+                    <small>{!ready || !data ? 'Indisponível' : reservation ? `Reservado · Apto ${reservation.apartamento}` : unavailable ? 'Reserva excepcional' : inicio === h ? 'Selecionado' : 'Disponível'}</small>
+                  </button>;
+                })}</div></fieldset>
+                {selectedSlotTaken && <div className="feedback error" role="status">O horário selecionado acabou de ser reservado neste bloco. Escolha outro horário.</div>}
               </div>
-              <fieldset><legend>Horários da mudança</legend><div className="slots">{slots.map(h => {
-                const reservation = occupied(h);
-                const unavailable = blocked(h);
-                return <button type="button" key={h} disabled={!ready || !data || Boolean(reservation) || unavailable} aria-pressed={inicio === h && !reservation} onClick={() => { setInicio(h); setNotice(null); }}>
-                  <strong>{horario(h)}</strong>
-                  <small>{!ready || !data ? 'Indisponível' : reservation ? `Reservado · Apto ${reservation.apartamento}` : unavailable ? 'Reserva excepcional' : 'Disponível'}</small>
-                </button>;
-              })}</div></fieldset>
-              {selectedSlotTaken && <div className="feedback error" role="status">O horário selecionado acabou de ser reservado neste bloco. Escolha outro horário.</div>}
-              {notice?.area === 'form' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
-              <button className="primary" disabled={!canSave}>{busy ? 'Aguarde…' : edit === null ? 'Confirmar agendamento' : 'Salvar alteração'}</button>
-              {edit !== null && <button className="cancel-edit" type="button" onClick={reset}>Cancelar edição</button>}
+
+              <div className={showReservation ? 'panel reservation-review' : 'reservation-actions'}>
+                {showReservation && (
+                  <>
+                    <h2><Icon name="calendarCheck" /> Resumo da reserva</h2>
+                    <dl>
+                      <div><dt>Bloco</dt><dd>{numero(bloco)}</dd></div>
+                      <div><dt>Apartamento</dt><dd>{apt || 'A informar'}</dd></div>
+                      <div><dt>Data</dt><dd>{data ? dataCurta(data) : 'A definir'}</dd></div>
+                      <div><dt>Horário</dt><dd>{inicio !== null && !selectedSlotTaken ? horario(inicio) : 'A selecionar'}</dd></div>
+                    </dl>
+                    <p className="reservation-review-note">Cada bloco aceita uma reserva por data e horário.</p>
+                  </>
+                )}
+                {notice?.area === 'form' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
+                <button className="primary" disabled={!canSave}>{busy ? 'Aguarde…' : edit === null ? 'Confirmar agendamento' : 'Salvar alteração'}</button>
+                {edit !== null && <button className="cancel-edit" type="button" onClick={reset}>Cancelar edição</button>}
+              </div>
             </form>
           </section>
 
