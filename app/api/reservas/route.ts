@@ -81,7 +81,7 @@ async function openPendingReservations(client: ReturnType<typeof db>) {
   const pendencias: PendingReservation[] = [];
   let before: number | undefined;
   while (true) {
-    const page = client.from('pendencias').select('id,bloco,apartamento,descricao')
+    const page = client.from('pendencias').select('*')
       .is('resolvida_em', null).order('id', { ascending: false }).limit(500);
     if (before !== undefined) page.lt('id', before);
 
@@ -89,7 +89,15 @@ async function openPendingReservations(client: ReturnType<typeof db>) {
     if (error) return reply({ error: 'Não foi possível consultar as pendências.' }, 500);
     if (data.length === 0) return reply({ pendencias });
 
-    pendencias.push(...data);
+    for (const { id, bloco, apartamento, descricao, chave_planilha } of data) {
+      const match = typeof chave_planilha === 'string'
+        ? /^bloqueio:(\d{4}-\d{2}-\d{2}):(\d+):/.exec(chave_planilha)
+        : null;
+      pendencias.push({
+        id, bloco, apartamento, descricao,
+        horario: match ? { data: match[1], inicio: Number(match[2]) } : null,
+      });
+    }
     before = data[data.length - 1].id;
   }
 }

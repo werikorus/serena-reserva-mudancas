@@ -16,4 +16,5 @@ export type PendingReservation = {
   bloco: number;
   apartamento: string;
   descricao: string;
+  horario: { data: string; inicio: number } | null;
 };
