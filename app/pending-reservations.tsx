@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Icon } from './icons';
 import { numero, type PendingReservation } from './reservation-options';
 
-export default function PendingReservations({ token }: { token: string }) {
+export function usePendingReservations(token: string) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     token: string;
@@ -28,11 +29,18 @@ export default function PendingReservations({ token }: { token: string }) {
       }
     }
     void load();
-    return () => controller.abort();
+    const timer = setInterval(load, 15000);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
   }, [token, attempt]);
 
   const current = result?.token === token && result.attempt === attempt ? result : null;
+  return { current, retry: () => setAttempt(value => value + 1) };
+}
 
+export default function PendingReservations({ current, retry }: ReturnType<typeof usePendingReservations>) {
   return (
     <section id="pendencias" className="panel pending" aria-labelledby="pending-heading">
       <div className="panel-heading">
@@ -43,7 +51,7 @@ export default function PendingReservations({ token }: { token: string }) {
         <p className="empty" role="status">Carregando pendências…</p>
       ) : current.rows === null ? (
         <div className="feedback error" role="alert">
-          Não foi possível carregar as pendências. <button type="button" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button>
+          Não foi possível carregar as pendências. <button type="button" onClick={retry}>Tentar novamente</button>
         </div>
       ) : current.rows.length === 0 ? (
         <p className="empty" role="status">Nenhuma pendência em aberto.</p>
@@ -52,6 +60,7 @@ export default function PendingReservations({ token }: { token: string }) {
           {current.rows.map(row => (
             <li key={row.id}>
               <strong>Bloco {numero(row.bloco)} · Apto {row.apartamento}</strong>
+              <span className="pending-indicator"><Icon name="pending" /> Com pendência</span>
               <span>{row.descricao}</span>
             </li>
           ))}

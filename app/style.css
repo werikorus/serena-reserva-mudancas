@@ -427,3 +427,16 @@ select {
   .sidebar-note { margin-top: 12px; padding: 10px 0 0; }
   .sidebar-collapsed .sidebar nav, .sidebar-collapsed .sidebar-note { display: none; }
 }
+
+.slots button.slot-pending, .slots button.slot-pending:disabled {
+  border-color: #e0a0ae; background: #fff0f2; color: #8e1836;
+}
+.slots button.slot-pending small, .pending-link { color: #8e1836; font-weight: 700; }
+.pending-link { display: inline-block; margin-top: 8px; text-decoration: underline; text-underline-offset: 2px; }
+.appointment-time.pending-indicator { color: #8e1836; background: #fff0f2; white-space: normal; }
+.pending li { border-left-color: #bd3151; background: #fff5f7; }
+.pending li .pending-indicator {
+  display: flex; align-items: center; gap: 5px; width: fit-content; margin-block: 7px;
+  padding: 3px 7px; border-radius: 6px; background: #ffe5eb; color: #8e1836; font-weight: 700;
+}
+.pending-indicator .icon { width: 16px; height: 16px; flex: none; }

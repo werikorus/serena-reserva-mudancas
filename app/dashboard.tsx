@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Charts from './charts';
-import PendingReservations from './pending-reservations';
+import PendingReservations, { usePendingReservations } from './pending-reservations';
 import { GoogleIcon, Icon } from './icons';
 import { blocos, slots, numero, horario, hoje } from './reservation-options';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -126,6 +126,9 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
     .find(value => typeof value === 'string' && value.trim());
   const displayName = profileName?.trim() || session.user.email;
   const token = session.access_token;
+  const pending = usePendingReservations(token);
+  const hasPending = (block: number, date: string, hour: number) =>
+    pending.current?.rows?.some(row => row.bloco === block && row.horario?.data === date && row.horario.inicio === hour) ?? false;
   const appointment = useRef<HTMLInputElement>(null);
 
   const [result, setResult] = useState<{
@@ -337,11 +340,15 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
                 <fieldset><legend>Horários da mudança</legend><div className="slots">{slots.map(h => {
                   const reservation = occupied(h);
                   const unavailable = blocked(h);
-                  return <button type="button" key={h} disabled={!ready || !data || Boolean(reservation) || unavailable} aria-pressed={inicio === h && !reservation} onClick={() => { setInicio(h); setNotice(null); }}>
+                  const flagged = unavailable || hasPending(bloco, data, h);
+                  return <button type="button" key={h} className={flagged ? 'slot-pending' : undefined} disabled={!ready || !data || Boolean(reservation) || unavailable} aria-pressed={inicio === h && !reservation} onClick={() => { setInicio(h); setNotice(null); }}>
                     <strong>{horario(h)}</strong>
-                    <small>{!ready || !data ? 'Indisponível' : reservation ? `Reservado · Apto ${reservation.apartamento}` : unavailable ? 'Reserva excepcional' : inicio === h ? 'Selecionado' : 'Disponível'}</small>
+                    <small>{flagged ? 'Com pendência' : !ready || !data ? 'Indisponível' : reservation ? `Reservado · Apto ${reservation.apartamento}` : inicio === h ? 'Selecionado' : 'Disponível'}</small>
                   </button>;
                 })}</div></fieldset>
+                {data && slots.some(h => blocked(h) || hasPending(bloco, data, h)) && (
+                  <a className="pending-link" href="#pendencias">Ver detalhes em Pendências</a>
+                )}
                 {selectedSlotTaken && <div className="feedback error" role="status">O horário selecionado acabou de ser reservado neste bloco. Escolha outro horário.</div>}
               </div>
 
@@ -398,22 +405,29 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
                       </h2>
                     )}
                     <ul className="reservations" aria-label={date ? `Agendamentos de ${dataCurta(date)}` : 'Lista de agendamentos'}>
-                      {reservations.map(r => (
-                        <li key={r.id}>
-                          <span className="block-badge" aria-hidden="true">{numero(r.bloco)}</span>
-                          <div className="reservation-info">
-                            <strong>Bloco {numero(r.bloco)} · Apto {r.apartamento}</strong>
-                            {!showAppointments && <small>{dataCurta(r.data)} · {horario(r.inicio)}</small>}
-                          </div>
-                          {showAppointments && <span className="appointment-time"><Icon name="clock" /> {horario(r.inicio)}</span>}
-                          {r.canManage && (
-                            <div className="actions">
-                              <button type="button" disabled={busy} onClick={() => startEdit(r)}><Icon name="pencil" /> Editar</button>
-                              <button type="button" disabled={busy} onClick={() => { if (confirm('Cancelar esta reserva?')) void mutate('DELETE', { id: r.id }); }}><Icon name="trash" /> Excluir</button>
+                      {reservations.map(r => {
+                        const flagged = hasPending(r.bloco, r.data, r.inicio);
+                        return (
+                          <li key={r.id}>
+                            <span className="block-badge" aria-hidden="true">{numero(r.bloco)}</span>
+                            <div className="reservation-info">
+                              <strong>Bloco {numero(r.bloco)} · Apto {r.apartamento}</strong>
+                              {!showAppointments && <small>{dataCurta(r.data)} · {horario(r.inicio)}</small>}
                             </div>
-                          )}
-                        </li>
-                      ))}
+                            {flagged ? (
+                              <a className="appointment-time pending-indicator" href="#pendencias">
+                                <Icon name="pending" /> {showAppointments && (horario(r.inicio) + ' · ')}Com pendência
+                              </a>
+                            ) : showAppointments && <span className="appointment-time"><Icon name="clock" /> {horario(r.inicio)}</span>}
+                            {r.canManage && (
+                              <div className="actions">
+                                <button type="button" disabled={busy} onClick={() => startEdit(r)}><Icon name="pencil" /> Editar</button>
+                                <button type="button" disabled={busy} onClick={() => { if (confirm('Cancelar esta reserva?')) void mutate('DELETE', { id: r.id }); }}><Icon name="trash" /> Excluir</button>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ))
@@ -433,7 +447,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
 
         {showCharts && <Charts token={token} />}
 
-        {showPending && <PendingReservations token={token} />}
+        {showPending && <PendingReservations {...pending} />}
       </main>
     </div>
   );
