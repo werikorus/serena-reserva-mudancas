@@ -1,6 +1,8 @@
 'use client';
 
 import Image from 'next/image';
+import Charts from './charts';
+import { blocos, slots, numero, horario, hoje } from './reservation-options';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -8,11 +10,6 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 type Reserva = { id: number; bloco: number; apartamento: string; data: string; inicio: number; canManage: boolean };
 type Notice = { text: string; area: 'form' | 'list'; error?: boolean };
 
-const blocos = [1, 2, 3, 4, 5];
-const slots = [8, 10, 12, 14, 16, 18];
-const numero = (n: number) => String(n).padStart(2, '0');
-const horario = (h: number) => `${numero(h)}:00 – ${numero(h + 2)}:00`;
-const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const dataCurta = (value: string) => value.split('-').reverse().join('/');
 
 export default function Dashboard({ url, publicKey }: { url?: string; publicKey?: string }) {
@@ -118,7 +115,8 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
   const showReservation = sectionHash === '#nova-reserva';
   const showAppointments = sectionHash === '#agendamentos';
   const showPending = sectionHash === '#pendencias';
-  const showOverview = !showReservation && !showAppointments && !showPending;
+  const showCharts = sectionHash === '#graficos';
+  const showOverview = !showReservation && !showAppointments && !showPending && !showCharts;
   const googleProfile = session.user.identities?.find(identity => identity.provider === 'google')?.identity_data;
   const profileName = [googleProfile?.full_name, googleProfile?.name, session.user.user_metadata.full_name, session.user.user_metadata.name]
     .find(value => typeof value === 'string' && value.trim());
@@ -254,6 +252,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
           <a href="#visao-geral" aria-current={showOverview ? 'page' : undefined}><span aria-hidden="true">▥</span>Inicial</a>
           <a href="#nova-reserva" aria-current={showReservation ? 'page' : undefined}><span aria-hidden="true">＋</span>Nova reserva</a>
           <a href="#agendamentos" aria-current={showAppointments ? 'page' : undefined}><span aria-hidden="true">▤</span>Agendamentos</a>
+          <a href="#graficos" aria-current={showCharts ? 'page' : undefined}><span aria-hidden="true">▥</span>Gráficos</a>
           <a href="#pendencias" aria-current={showPending ? 'page' : undefined}><span aria-hidden="true">◇</span>Pendências</a>
         </nav>
         <div className="sidebar-note">Agenda do condomínio</div>
@@ -275,9 +274,9 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
           </dl>
         </div>
 
-        {loadError && !showPending && <div role="alert" className="feedback error">Não foi possível carregar as reservas. <button type="button" onClick={load}>Tentar novamente</button></div>}
+        {loadError && !showPending && !showCharts && <div role="alert" className="feedback error">Não foi possível carregar as reservas. <button type="button" onClick={load}>Tentar novamente</button></div>}
 
-        <div className={showOverview ? 'workspace' : undefined} hidden={showPending}>
+        <div className={showOverview ? 'workspace' : undefined} hidden={showPending || showCharts}>
           <section id="nova-reserva" className="panel reservation-form" hidden={showAppointments || showPending}>
             <div className="panel-heading"><h1>{edit === null ? 'Nova reserva' : 'Editar reserva'}</h1><p>Cada bloco aceita uma reserva por data e horário.</p></div>
             <form onSubmit={submit}>
@@ -329,6 +328,8 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
             )}
           </section>
         </div>
+
+        {showCharts && <Charts token={token} />}
 
         <section id="pendencias" className="panel pending" hidden={!showPending}>
           <div className="panel-heading"><h1>Pendências</h1><p>Registros da lista original que precisam de revisão.</p></div>
