@@ -115,6 +115,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
   const [filterDate, setFilterDate] = useState('');
   const [master, setMaster] = useState(false);
   const [sectionHash, setSectionHash] = useState('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const showReservation = sectionHash === '#nova-reserva';
   const showAppointments = sectionHash === '#agendamentos';
   const showPending = sectionHash === '#pendencias';
@@ -256,17 +257,42 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
   }
 
   return (
-    <div className="dashboard">
+    <div className={sidebarCollapsed ? 'dashboard sidebar-collapsed' : 'dashboard'}>
       <aside className="sidebar">
-        <a className="brand" href="#visao-geral"><span className="brand-icon"><Icon name="building" /></span><span>Agenda de<br /> Mudanças</span></a>
-        <nav aria-label="Navegação do painel">
-          <a href="#visao-geral" aria-current={showOverview ? 'page' : undefined}><Icon name="home" />{' '}Inicial</a>
-          <a href="#nova-reserva" aria-current={showReservation ? 'page' : undefined}><Icon name="calendarPlus" />{' '}Nova reserva</a>
-          <a href="#agendamentos" aria-current={showAppointments ? 'page' : undefined}><Icon name="calendar" />{' '}Agendamentos</a>
-          <a href="#graficos" aria-current={showCharts ? 'page' : undefined}><Icon name="chart" />{' '}Gráficos</a>
-          <a href="#pendencias" aria-current={showPending ? 'page' : undefined}><Icon name="pending" />{' '}Pendências</a>
+        <div className="sidebar-header">
+          <a className="brand" href="#visao-geral" aria-label="Agenda de Mudanças" title={sidebarCollapsed ? 'Agenda de Mudanças' : undefined}>
+            <span className="brand-icon"><Icon name="building" /></span>
+            <span className="sidebar-label">Agenda de Mudanças</span>
+          </a>
+          <button
+            className="sidebar-toggle"
+            type="button"
+            aria-controls="dashboard-navigation"
+            aria-expanded={!sidebarCollapsed}
+            aria-label={sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'}
+            title={sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'}
+            onClick={() => setSidebarCollapsed(value => !value)}
+          >
+            <Icon name="sidebar" />
+          </button>
+        </div>
+        <nav id="dashboard-navigation" aria-label="Navegação do painel">
+          {([
+            { hash: '#visao-geral', label: 'Inicial', icon: 'home', active: showOverview },
+            { hash: '#nova-reserva', label: 'Nova reserva', icon: 'calendarPlus', active: showReservation },
+            { hash: '#agendamentos', label: 'Agendamentos', icon: 'calendar', active: showAppointments },
+            { hash: '#graficos', label: 'Gráficos', icon: 'chart', active: showCharts },
+            { hash: '#pendencias', label: 'Pendências', icon: 'pending', active: showPending },
+          ] as const).map(({ hash, label, icon, active }) => (
+            <a key={hash} href={hash} aria-current={active ? 'page' : undefined} aria-label={label} title={sidebarCollapsed ? label : undefined}>
+              <Icon name={icon} /><span className="sidebar-label">{label}</span>
+            </a>
+          ))}
         </nav>
-        <div className="sidebar-note">Agenda do condomínio</div>
+        <div className="sidebar-note">
+          <p>Agenda do condomínio</p>
+          <p className="sidebar-credit">Desenvolvido por <a href="https://www.linkedin.com/in/werikorus/" target="_blank" rel="noopener noreferrer">Werik</a></p>
+        </div>
       </aside>
 
       <main id="visao-geral">
@@ -408,9 +434,6 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
         {showCharts && <Charts token={token} />}
 
         {showPending && <PendingReservations token={token} />}
-        <footer>
-          Desenvolvido por <a className="font-semibold text-blue-700 underline underline-offset-2" href="https://www.linkedin.com/in/werikorus/" target="_blank" rel="noopener noreferrer">Werik</a>
-        </footer>
       </main>
     </div>
   );
