@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Charts from './charts';
+import { GoogleIcon, Icon } from './icons';
 import { blocos, slots, numero, horario, hoje } from './reservation-options';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
@@ -83,11 +84,11 @@ export default function Dashboard({ url, publicKey }: { url?: string; publicKey?
           <figcaption>Residencial Serena</figcaption>
         </figure>
         <section className="login-card" aria-labelledby="login-heading">
-          <span className="brand-icon" aria-hidden="true">▦</span>
+          <span className="brand-icon"><Icon name="building" /></span>
           <h1 id="login-heading">Agenda de mudanças</h1>
           <p>Entre com sua conta Google para consultar e reservar horários de mudança.</p>
           <button type="button" className="google-login" onClick={signIn} disabled={checking || signingIn || !client}>
-            <span aria-hidden="true">G</span>
+            <GoogleIcon />
             {checking ? 'Verificando sessão…' : signingIn ? 'Abrindo o Google…' : 'Entrar com Google'}
           </button>
           {!checking && !client && <p role="status">O login ainda precisa ser configurado.</p>}
@@ -247,30 +248,30 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
   return (
     <div className="dashboard">
       <aside className="sidebar">
-        <a className="brand" href="#visao-geral"><span className="brand-icon" aria-hidden="true">▦</span><span>Agenda de<br /> Mudanças</span></a>
+        <a className="brand" href="#visao-geral"><span className="brand-icon"><Icon name="building" /></span><span>Agenda de<br /> Mudanças</span></a>
         <nav aria-label="Navegação do painel">
-          <a href="#visao-geral" aria-current={showOverview ? 'page' : undefined}><span aria-hidden="true">▥</span>Inicial</a>
-          <a href="#nova-reserva" aria-current={showReservation ? 'page' : undefined}><span aria-hidden="true">＋</span>Nova reserva</a>
-          <a href="#agendamentos" aria-current={showAppointments ? 'page' : undefined}><span aria-hidden="true">▤</span>Agendamentos</a>
-          <a href="#graficos" aria-current={showCharts ? 'page' : undefined}><span aria-hidden="true">▥</span>Gráficos</a>
-          <a href="#pendencias" aria-current={showPending ? 'page' : undefined}><span aria-hidden="true">◇</span>Pendências</a>
+          <a href="#visao-geral" aria-current={showOverview ? 'page' : undefined}><Icon name="home" />{' '}Inicial</a>
+          <a href="#nova-reserva" aria-current={showReservation ? 'page' : undefined}><Icon name="calendarPlus" />{' '}Nova reserva</a>
+          <a href="#agendamentos" aria-current={showAppointments ? 'page' : undefined}><Icon name="calendar" />{' '}Agendamentos</a>
+          <a href="#graficos" aria-current={showCharts ? 'page' : undefined}><Icon name="chart" />{' '}Gráficos</a>
+          <a href="#pendencias" aria-current={showPending ? 'page' : undefined}><Icon name="pending" />{' '}Pendências</a>
         </nav>
         <div className="sidebar-note">Agenda do condomínio</div>
       </aside>
 
       <main id="visao-geral">
-        <div className="topbar"><span>Painel do condomínio</span><div className="account"><span>{displayName}</span>{master && <span>· Conta master</span>}<button type="button" onClick={onSignOut}>Sair</button></div></div>
+        <div className="topbar"><span>Painel do condomínio</span><div className="account"><span>{displayName}</span>{master && <span>· Conta master</span>}<button type="button" onClick={onSignOut}><Icon name="logout" /> Sair</button></div></div>
         {authError && <div role="alert" className="feedback error">{authError}</div>}
         <div hidden={!showOverview}>
           <header className="hero">
             <div><h1>Agenda de mudanças</h1><p>Reserve e acompanhe os horários de mudança do condomínio.</p></div>
-            <a className="hero-button" href="#nova-reserva"><span aria-hidden="true">＋</span> Agendar mudança</a>
+            <a className="hero-button" href="#nova-reserva"><Icon name="calendarPlus" /> Agendar mudança</a>
           </header>
 
           <dl className="stats">
-            <div><span aria-hidden="true" className="metric-icon blue">▥</span><div><dt>Blocos</dt><dd>{numero(blocos.length)}</dd></div></div>
-            <div><span aria-hidden="true" className="metric-icon violet">▤</span><div><dt>Reservas cadastradas</dt><dd>{result?.total ?? '—'}</dd></div></div>
-            <div><span aria-hidden="true" className="metric-icon mint">◷</span><div><dt>Horários por bloco</dt><dd>{numero(slots.length)}</dd></div></div>
+            <div><span className="metric-icon blue"><Icon name="building" /></span><div><dt>Blocos</dt><dd>{numero(blocos.length)}</dd></div></div>
+            <div><span className="metric-icon violet"><Icon name="calendarCheck" /></span><div><dt>Reservas cadastradas</dt><dd>{result?.total ?? '—'}</dd></div></div>
+            <div><span className="metric-icon mint"><Icon name="clock" /></span><div><dt>Horários por bloco</dt><dd>{numero(slots.length)}</dd></div></div>
           </dl>
         </div>
 
@@ -313,8 +314,8 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
                   <span className="block-badge" aria-hidden="true">{numero(r.bloco)}</span>
                   <div className="reservation-info"><strong>Bloco {numero(r.bloco)} · Apto {r.apartamento}</strong><small>{dataCurta(r.data)} · {horario(r.inicio)}</small></div>
                   {r.canManage && <div className="actions">
-                    <button disabled={busy} onClick={() => startEdit(r)}>Editar</button>
-                    <button disabled={busy} onClick={() => { if (confirm('Cancelar esta reserva?')) void mutate('DELETE', { id: r.id }); }}>Excluir</button>
+                    <button disabled={busy} onClick={() => startEdit(r)}><Icon name="pencil" /> Editar</button>
+                    <button disabled={busy} onClick={() => { if (confirm('Cancelar esta reserva?')) void mutate('DELETE', { id: r.id }); }}><Icon name="trash" /> Excluir</button>
                   </div>}
                 </li>)}
               </ul>

@@ -25,14 +25,18 @@ button:disabled { cursor: not-allowed; }
   padding: 28px 16px; background: #121d38; color: #eef3ff;
 }
 .brand { display: flex; gap: 12px; align-items: center; padding: 0 8px; font-weight: 750; line-height: 1.2; }
+.icon { display: block; width: 20px; height: 20px; flex: none; }
 .brand-icon {
   display: grid; place-items: center; width: 42px; height: 42px; flex: none;
-  border-radius: 12px; background: #4267ef; font-size: 26px;
+  border-radius: 12px; color: white; background: linear-gradient(145deg, #6684ff, #3859d9 75%);
+  box-shadow: inset 0 1px 0 #ffffff38, 0 4px 10px #121d3830;
 }
 .sidebar nav { display: grid; gap: 6px; margin-top: 48px; }
 .sidebar nav a { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; color: #d6dff3; font-size: .9375rem; }
 .sidebar nav a:hover, .sidebar nav a:focus-visible, .sidebar nav a[aria-current="page"] { background: #24365e; color: white; }
-.sidebar nav span { width: 20px; text-align: center; font-size: 1.15rem; color: #a9baff; }
+.brand-icon .icon { width: 25px; height: 25px; }
+.sidebar nav .icon { color: #a9baff; }
+.sidebar nav a[aria-current="page"] .icon { color: #e7eeff; }
 .sidebar-note { margin-top: auto; border-top: 1px solid #33415f; padding: 16px 8px 0; color: #b8c5df; font-size: .8125rem; }
 
 main { width: min(100%, 1536px); margin-inline: auto; padding: 0 clamp(18px, 3vw, 44px) 22px; }
@@ -59,7 +63,8 @@ h1 { font-size: clamp(1.95rem, 4vw, 3rem); font-weight: 750; letter-spacing: -.0
 
 .stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin: 22px 0; }
 .stats > div { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 15px; background: white; padding: 16px; }
-.metric-icon { display: grid; place-items: center; flex: none; width: 43px; height: 43px; border-radius: 11px; font-size: 1.4rem; }
+.metric-icon { display: grid; place-items: center; flex: none; width: 43px; height: 43px; border-radius: 11px; }
+.metric-icon .icon { width: 23px; height: 23px; }
 .blue { background: #e9eeff; color: #2549be; }
 .violet { background: #f0eaff; color: #6434b0; }
 .mint { background: #e1f5ed; color: #146249; }
@@ -107,6 +112,8 @@ select {
 .reservation-info { flex: 1 1 150px; font-size: .875rem; }
 .actions { display: flex; gap: 4px; margin-left: auto; }
 .actions button { padding: 6px 8px; border-radius: 7px; color: #2445ad; font-weight: 650; font-size: .875rem; }
+.actions button, .account button { display: inline-flex; align-items: center; gap: 5px; }
+.actions .icon, .account .icon { width: 16px; height: 16px; }
 .actions button:last-child { color: #a02344; }
 .actions button:hover { background: #f0f3fa; }
 .actions button:disabled { opacity: .55; }
@@ -123,6 +130,7 @@ footer { padding-top: 20px; color: var(--muted); font-size: .8125rem; }
 @media (max-width: 1080px) {
   .workspace:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   .dashboard { grid-template-columns: 180px minmax(0,1fr); }
+  .sidebar nav a { gap: 8px; padding-inline: 8px; }
 }
 @media (max-width: 720px) {
   .dashboard { display: block; }
@@ -134,7 +142,8 @@ footer { padding-top: 20px; color: var(--muted); font-size: .8125rem; }
   .brand { padding: 0; }
   .stats { gap: 8px; }
   .stats > div { flex-direction: column; align-items: flex-start; gap: 7px; padding: 10px; }
-  .metric-icon { width: 32px; height: 32px; font-size: 1.15rem; }
+  .metric-icon { width: 32px; height: 32px; }
+  .metric-icon .icon { width: 18px; height: 18px; }
   .pending ul { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 360px) {
@@ -172,7 +181,7 @@ footer { padding-top: 20px; color: var(--muted); font-size: .8125rem; }
 }
 .google-login:hover:not(:disabled) { border-color: var(--blue); background: #eef2ff; }
 .google-login:disabled { opacity: .65; }
-.google-login span { color: var(--blue); font-size: 1.2rem; }
+.google-login .icon { width: 22px; height: 22px; }
 @media (max-width: 680px) {
   .login-layout { grid-template-columns: minmax(0, 1fr); min-height: auto; border-radius: 18px; }
   .login-photo { min-height: clamp(180px, 45vw, 260px); }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Icon } from './icons';
 import { blocos, slots, hoje, horario, numero, type ReservationStats } from './reservation-options';
 
 type Period = 'current' | 'previous' | 'next' | 'custom';
@@ -154,9 +155,9 @@ export default function Charts({ token }: { token: string }) {
       {valid && stats && (
         <>
           <dl className="stats chart-stats" aria-live="polite">
-            <div><span className="metric-icon blue" aria-hidden="true">▤</span><div><dt>Reservas no período</dt><dd>{count.format(stats.total)}</dd></div></div>
-            <div><span className="metric-icon violet" aria-hidden="true">▦</span><div><dt>Dias com reservas</dt><dd>{count.format(Object.keys(stats.byDate).length)}</dd></div></div>
-            <div><span className="metric-icon mint" aria-hidden="true">▥</span><div><dt>Blocos com reservas</dt><dd>{count.format(Object.keys(stats.byBlock).length)}</dd></div></div>
+            <div><span className="metric-icon blue"><Icon name="calendarCheck" /></span><div><dt>Reservas no período</dt><dd>{count.format(stats.total)}</dd></div></div>
+            <div><span className="metric-icon violet"><Icon name="calendar" /></span><div><dt>Dias com reservas</dt><dd>{count.format(Object.keys(stats.byDate).length)}</dd></div></div>
+            <div><span className="metric-icon mint"><Icon name="building" /></span><div><dt>Blocos com reservas</dt><dd>{count.format(Object.keys(stats.byBlock).length)}</dd></div></div>
           </dl>
           {stats.total === 0 ? <p className="empty">Nenhuma reserva para os filtros selecionados.</p> : (
             <div className="chart-grid">
