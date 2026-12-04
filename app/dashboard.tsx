@@ -12,6 +12,7 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 type Reserva = { id: number; bloco: number; apartamento: string; data: string; inicio: number; canManage: boolean };
 type Notice = { text: string; area: 'form' | 'list'; error?: boolean };
 
+const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' });
 const dataCurta = (value: string) => value.split('-').reverse().join('/');
 
 export default function Dashboard({ url, publicKey }: { url?: string; publicKey?: string }) {
@@ -170,6 +171,14 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
   const ready = Boolean(currentResult) && !loadError;
   const filtered = currentResult?.reservas ?? [];
   const resultCount = currentResult?.count ?? 0;
+  const reservationCount = `${resultCount} ${resultCount === 1 ? 'reserva encontrada' : 'reservas encontradas'}`;
+  const appointmentGroups = new Map<string, Reserva[]>();
+  for (const reservation of filtered) {
+    const key = showAppointments ? reservation.data : '';
+    const group = appointmentGroups.get(key);
+    if (group) group.push(reservation);
+    else appointmentGroups.set(key, [reservation]);
+  }
   const pageCount = Math.max(1, Math.ceil(resultCount / 10));
 
   useEffect(() => {
@@ -330,32 +339,69 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
             </form>
           </section>
 
-          <section id="agendamentos" className="panel" hidden={showReservation || showPending}>
-            <div className="panel-heading"><h1>Agendamentos</h1><p>{ready ? `${resultCount} ${resultCount === 1 ? 'reserva encontrada' : 'reservas encontradas'}` : 'Consulte as reservas por bloco ou por data.'}</p></div>
-            {notice?.area === 'list' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
-            <div className="fields filters">
-              <label>Filtrar bloco<select value={filter} onChange={e => { setFilter(Number(e.target.value)); goToPage(1); }}><option value={0}>Todos os blocos</option>{blocos.map(n => <option key={n} value={n}>Bloco {numero(n)}</option>)}</select></label>
-              <label>Filtrar data<input type="date" value={filterDate} onChange={e => { setFilterDate(e.target.value); goToPage(1); }} /></label>
-            </div>
-            {filtered.length > 0 ? (
-              <ul className="reservations" aria-label="Lista de agendamentos">
-                {filtered.map(r => <li key={r.id}>
-                  <span className="block-badge" aria-hidden="true">{numero(r.bloco)}</span>
-                  <div className="reservation-info"><strong>Bloco {numero(r.bloco)} · Apto {r.apartamento}</strong><small>{dataCurta(r.data)} · {horario(r.inicio)}</small></div>
-                  {r.canManage && <div className="actions">
-                    <button disabled={busy} onClick={() => startEdit(r)}><Icon name="pencil" /> Editar</button>
-                    <button disabled={busy} onClick={() => { if (confirm('Cancelar esta reserva?')) void mutate('DELETE', { id: r.id }); }}><Icon name="trash" /> Excluir</button>
-                  </div>}
-                </li>)}
-              </ul>
-            ) : <div className="empty">{ready ? 'Nenhuma reserva para os filtros selecionados.' : loadError ? 'Reservas indisponíveis no momento.' : 'Carregando reservas…'}</div>}
-            {pageCount > 1 && (
-              <nav className="pagination" aria-label="Páginas de agendamentos">
-                <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>Anterior</button>
-                <span aria-live="polite">Página {page} de {pageCount}</span>
-                <button type="button" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>Próxima</button>
-              </nav>
+          <section id="agendamentos" hidden={showReservation || showPending} className={showAppointments ? undefined : 'panel'}>
+            {showAppointments ? (
+              <header className="reservation-banner appointments-banner">
+                <span className="reservation-banner-icon"><Icon name="calendar" /></span>
+                <div>
+                  <h1>Agendamentos</h1>
+                  <p>Consulte os horários de mudança por bloco ou por data.</p>
+                </div>
+                <a className="hero-button" href="#nova-reserva"><Icon name="calendarPlus" /> Nova reserva</a>
+              </header>
+            ) : (
+              <div className="panel-heading"><h1>Agendamentos</h1><p>{ready ? reservationCount : 'Consulte as reservas por bloco ou por data.'}</p></div>
             )}
+            <div className={showAppointments ? 'panel appointment-list' : undefined}>
+              {notice?.area === 'list' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
+              <div className="fields filters">
+                <label>Bloco<select value={filter} onChange={e => { setFilter(Number(e.target.value)); goToPage(1); }}><option value={0}>Todos os blocos</option>{blocos.map(n => <option key={n} value={n}>Bloco {numero(n)}</option>)}</select></label>
+                <label>Data<input type="date" value={filterDate} onChange={e => { setFilterDate(e.target.value); goToPage(1); }} /></label>
+                {showAppointments && (filter !== 0 || filterDate) && (
+                  <button className="appointment-clear" type="button" onClick={() => { setFilter(0); setFilterDate(''); goToPage(1); }}>Limpar filtros</button>
+                )}
+              </div>
+              {showAppointments && <p className="appointment-count" role="status">{ready ? reservationCount : ''}</p>}
+              {ready && filtered.length > 0 ? (
+                Array.from(appointmentGroups, ([date, reservations]) => (
+                  <div className={date ? 'appointment-day' : undefined} key={date}>
+                    {date && (
+                      <h2 className="appointment-date">
+                        <Icon name="calendar" />
+                        <time dateTime={date}>{weekday.format(new Date(date))} <span>· {dataCurta(date)}</span></time>
+                      </h2>
+                    )}
+                    <ul className="reservations" aria-label={date ? `Agendamentos de ${dataCurta(date)}` : 'Lista de agendamentos'}>
+                      {reservations.map(r => (
+                        <li key={r.id}>
+                          <span className="block-badge" aria-hidden="true">{numero(r.bloco)}</span>
+                          <div className="reservation-info">
+                            <strong>Bloco {numero(r.bloco)} · Apto {r.apartamento}</strong>
+                            {!showAppointments && <small>{dataCurta(r.data)} · {horario(r.inicio)}</small>}
+                          </div>
+                          {showAppointments && <span className="appointment-time"><Icon name="clock" /> {horario(r.inicio)}</span>}
+                          {r.canManage && (
+                            <div className="actions">
+                              <button type="button" disabled={busy} onClick={() => startEdit(r)}><Icon name="pencil" /> Editar</button>
+                              <button type="button" disabled={busy} onClick={() => { if (confirm('Cancelar esta reserva?')) void mutate('DELETE', { id: r.id }); }}><Icon name="trash" /> Excluir</button>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))
+              ) : (
+                <div className="empty" role="status">{ready ? 'Nenhuma reserva para os filtros selecionados.' : loadError ? 'Reservas indisponíveis no momento.' : 'Carregando reservas…'}</div>
+              )}
+              {ready && pageCount > 1 && (
+                <nav className="pagination" aria-label="Páginas de agendamentos">
+                  <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>Anterior</button>
+                  <span aria-live="polite">Página {page} de {pageCount}</span>
+                  <button type="button" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>Próxima</button>
+                </nav>
+              )}
+            </div>
           </section>
         </div>
 

@@ -333,3 +333,63 @@ footer { padding-top: 20px; color: var(--muted); font-size: .8125rem; }
 @media (max-width: 360px) {
   .reservation-layout .slots { grid-template-columns: minmax(0, 1fr); }
 }
+
+.appointments-banner { flex-wrap: wrap; }
+.appointments-banner .hero-button { margin-left: auto; }
+.appointment-list .filters {
+  grid-template-columns: repeat(2, minmax(0, 240px)) auto;
+  align-items: end;
+  justify-content: start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.appointment-list .filters :is(input, select), .appointment-clear { min-height: 44px; }
+.appointment-clear { justify-self: start; padding: 8px 12px; border-radius: 9px; color: var(--blue); font-size: .875rem; font-weight: 700; }
+.appointment-clear:hover { background: #eef2ff; }
+.appointment-count { margin-bottom: 14px; color: var(--muted); font-size: .9375rem; font-weight: 650; }
+.appointment-count:empty { display: none; }
+.appointment-day { overflow: hidden; border: 1px solid var(--line); border-radius: 13px; }
+.appointment-day + .appointment-day { margin-top: 16px; }
+.appointment-date {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  background: #edf2ff;
+  color: #203c9b;
+  font-size: .9375rem;
+  font-weight: 750;
+}
+.appointment-date time::first-letter { text-transform: uppercase; }
+.appointment-date .icon { width: 18px; height: 18px; }
+.appointment-date span { color: #42567d; font-weight: 600; }
+.appointment-list .reservations li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(140px, .55fr) minmax(150px, auto);
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+}
+.appointment-list .reservation-info, .appointment-time { font-size: .9375rem; }
+.appointment-time { display: inline-flex; justify-self: start; align-items: center; gap: 7px; white-space: nowrap; padding: 5px 9px; border-radius: 8px; color: #344a72; background: #f1f5fc; font-variant-numeric: tabular-nums; }
+.appointment-time .icon { width: 16px; height: 16px; }
+.appointment-list .actions { justify-self: end; }
+.appointment-list .actions button { min-height: 40px; }
+.appointment-list .pagination { margin-top: 18px; }
+.appointment-list .pagination button { min-height: 40px; }
+
+@media (max-width: 900px) {
+  .appointment-list .reservations li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .appointment-list .actions { grid-column: 2 / -1; }
+}
+@media (max-width: 600px) {
+  .appointments-banner .hero-button { margin-left: 0; }
+  .appointment-list .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .appointment-clear { grid-column: 1 / -1; padding-left: 0; }
+  .appointment-list .reservations li { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; }
+  .appointment-time { grid-column: 2; }
+  .appointment-list .actions { justify-self: start; margin-left: 0; }
+}
+@media (max-width: 360px) {
+  .appointment-list .filters { grid-template-columns: minmax(0, 1fr); }
+}
