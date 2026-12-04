@@ -127,6 +127,46 @@ function ProfileAvatar({ name, photo }: { name?: string; photo?: string }) {
   );
 }
 
+function AccountProfile({ name, email, photo }: { name?: string; email?: string; photo?: string }) {
+  const [open, setOpen] = useState(false);
+  const profile = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !profile.current?.contains(event.target)) setOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      if (profile.current?.contains(document.activeElement)) trigger.current?.focus();
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={profile} className="account-profile">
+      <button ref={trigger} className="account-avatar-trigger" type="button" aria-label="Dados da conta"
+        aria-expanded={open} aria-controls={open ? 'account-details' : undefined} onClick={() => setOpen(value => !value)}>
+        <ProfileAvatar name={name} photo={photo} />
+      </button>
+      <span>{name || 'Conta Google'}</span>
+      {open && (
+        <div id="account-details" className="account-details">
+          <strong>{name || 'Conta Google'}</strong>
+          {email && <span>{email}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ReservationDashboard({ session, onSignOut, authError }: { session: Session; onSignOut: () => Promise<void>; authError: string }) {
   const [bloco, setBloco] = useState(1);
   const [data, setData] = useState(hoje);
@@ -327,7 +367,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
       </aside>
 
       <main id="visao-geral">
-        <div className="topbar"><span>Painel do condomínio</span><div className="account"><div className="account-profile"><ProfileAvatar name={displayName} photo={profilePhoto} /><span>{displayName}</span></div>{master && <span>· Conta master</span>}<button type="button" onClick={onSignOut}><Icon name="logout" /> Sair</button></div></div>
+        <div className="topbar"><span>Painel do condomínio</span><div className="account"><AccountProfile name={displayName} email={session.user.email} photo={profilePhoto} />{master && <span>· Conta master</span>}<button type="button" onClick={onSignOut}><Icon name="logout" /> Sair</button></div></div>
         {authError && <div role="alert" className="feedback error">{authError}</div>}
         <div hidden={!showOverview}>
           <header className="hero">

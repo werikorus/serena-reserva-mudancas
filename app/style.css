@@ -148,7 +148,7 @@ select {
 }
 
 .account { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--muted); overflow-wrap: anywhere; }
-.account-profile { display: inline-flex; align-items: center; min-width: 0; gap: 8px; }
+.account-profile { position: relative; display: inline-flex; align-items: center; min-width: 0; gap: 8px; }
 .account-avatar {
   display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
   overflow: hidden; border-radius: 50%; border: 1px solid #cbd6f2;
@@ -447,3 +447,16 @@ select {
   padding: 3px 7px; border-radius: 6px; background: #ffe5eb; color: #8e1836; font-weight: 700;
 }
 .pending-indicator .icon { width: 16px; height: 16px; flex: none; }
+
+.account button.account-avatar-trigger {
+  flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent;
+}
+.account-avatar-trigger:hover .account-avatar { border-color: var(--blue); }
+.account-details {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 3;
+  display: grid; gap: 4px; width: max-content; min-width: min(220px, 100%);
+  max-width: min(260px, calc(100vw - 36px)); padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 12px; background: white; box-shadow: 0 8px 24px #16284924;
+}
+.account-details strong { color: var(--ink); }
+.account-details span { font-size: .875rem; font-weight: 500; }
