@@ -101,6 +101,32 @@ export default function Dashboard({ url, publicKey }: { url?: string; publicKey?
   );
 }
 
+function googlePhoto(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password &&
+      /^(?:[a-z0-9-]+\.)*googleusercontent\.com$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function ProfileAvatar({ name, photo }: { name?: string; photo?: string }) {
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  const initials = name?.split('@')[0].trim().split(/\s+/).slice(0, 2)
+    .map(part => Array.from(part)[0]).join('').toUpperCase() || '?';
+
+  return (
+    <span className="account-avatar" aria-hidden="true">
+      {photo && failedPhoto !== photo ? (
+        <Image src={photo} alt="" width={36} height={36} unoptimized
+          referrerPolicy="no-referrer" onError={() => setFailedPhoto(photo)} />
+      ) : initials}
+    </span>
+  );
+}
+
 function ReservationDashboard({ session, onSignOut, authError }: { session: Session; onSignOut: () => Promise<void>; authError: string }) {
   const [bloco, setBloco] = useState(1);
   const [data, setData] = useState(hoje);
@@ -125,6 +151,8 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
   const profileName = [googleProfile?.full_name, googleProfile?.name, session.user.user_metadata.full_name, session.user.user_metadata.name]
     .find(value => typeof value === 'string' && value.trim());
   const displayName = profileName?.trim() || session.user.email;
+  const profilePhoto = [googleProfile?.avatar_url, googleProfile?.picture, session.user.user_metadata.avatar_url, session.user.user_metadata.picture]
+    .find(googlePhoto);
   const token = session.access_token;
   const pending = usePendingReservations(token);
   const hasPending = (block: number, date: string, hour: number) =>
@@ -299,7 +327,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
       </aside>
 
       <main id="visao-geral">
-        <div className="topbar"><span>Painel do condomínio</span><div className="account"><span>{displayName}</span>{master && <span>· Conta master</span>}<button type="button" onClick={onSignOut}><Icon name="logout" /> Sair</button></div></div>
+        <div className="topbar"><span>Painel do condomínio</span><div className="account"><div className="account-profile"><ProfileAvatar name={displayName} photo={profilePhoto} /><span>{displayName}</span></div>{master && <span>· Conta master</span>}<button type="button" onClick={onSignOut}><Icon name="logout" /> Sair</button></div></div>
         {authError && <div role="alert" className="feedback error">{authError}</div>}
         <div hidden={!showOverview}>
           <header className="hero">
