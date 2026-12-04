@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { blocos, slots, hoje, type ReservationStats } from '../../reservation-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,8 +41,40 @@ function visibleRow({ owner_id, ...row }: Row, auth: NonNullable<Awaited<ReturnT
   return { ...row, canManage: auth.master || owner_id === auth.user.id };
 }
 
-function today() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+async function reservationStats(client: ReturnType<typeof db>, params: URLSearchParams) {
+  const start = params.get('start') ?? '';
+  const end = params.get('end') ?? '';
+  const block = Number(params.get('block') ?? 0);
+  const slot = Number(params.get('slot') ?? 0);
+  const validDate = (value: string) => /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) &&
+    !value.startsWith('0000') && new Date(value).toJSON()?.slice(0, 10) === value;
+
+  if (!validDate(start) || !validDate(end) || end < start ||
+      (block !== 0 && !blocos.includes(block)) || (slot !== 0 && !slots.includes(slot))) {
+    return reply({ error: 'Período ou filtros inválidos.' }, 400);
+  }
+
+  const stats: ReservationStats = { total: 0, byDate: {}, byBlock: {}, bySlot: {} };
+  let after: number | undefined;
+  while (true) {
+    const page = client.from('reservas').select('id,data,bloco,inicio')
+      .gte('data', start).lte('data', end).order('id').limit(500);
+    if (after !== undefined) page.gt('id', after);
+    if (block) page.eq('bloco', block);
+    if (slot) page.eq('inicio', slot);
+
+    const { data, error } = await page;
+    if (error) return reply({ error: 'Não foi possível consultar os gráficos.' }, 500);
+    if (data.length === 0) return reply(stats);
+
+    for (const row of data) {
+      stats.total++;
+      stats.byDate[row.data] = (stats.byDate[row.data] ?? 0) + 1;
+      stats.byBlock[row.bloco] = (stats.byBlock[row.bloco] ?? 0) + 1;
+      stats.bySlot[row.inicio] = (stats.bySlot[row.inicio] ?? 0) + 1;
+    }
+    after = data[data.length - 1].id;
+  }
 }
 
 export async function GET(req: Request) {
@@ -49,6 +82,7 @@ export async function GET(req: Request) {
     const auth = await authenticate(req);
     if (!auth) return reply({ error: 'Entre com sua conta Google.' }, 401);
     const params = new URL(req.url).searchParams;
+    if (params.has('stats')) return await reservationStats(auth.client, params);
     if (params.has('page')) {
       const page = Number(params.get('page'));
       const block = Number(params.get('block') ?? 0);
@@ -57,7 +91,7 @@ export async function GET(req: Request) {
       const slotDate = params.get('slotDate') ?? '';
       const from = (page - 1) * 10;
       const validDate = (value: string) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value);
-      const blocks = [0, 1, 2, 3, 4, 5];
+      const blocks = [0, ...blocos];
       if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(from + 9) ||
           !blocks.includes(block) || !blocks.includes(slotBlock) || !validDate(date) || !validDate(slotDate)) {
         return reply({ error: 'Página ou filtros inválidos.' }, 400);
@@ -110,7 +144,7 @@ async function save(req: Request, edit: boolean) {
     if (!Number.isInteger(bloco) || bloco < 1 || bloco > 5 ||
         typeof apartamento !== 'string' || !/^\d{3}$/.test(apartamento) ||
         typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data) ||
-        (!auth.master && data < today()) || ![8, 10, 12, 14, 16, 18].includes(inicio) ||
+        (!auth.master && data < hoje()) || !slots.includes(inicio) ||
         (edit && !Number.isSafeInteger(id))) {
       return reply({ error: 'Dados inválidos ou data passada.' }, 400);
     }
