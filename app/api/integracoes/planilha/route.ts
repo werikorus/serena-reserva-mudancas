@@ -37,7 +37,13 @@ export async function POST(request: Request) {
       continue;
     }
     if (bloco === 4 && data === '2026-12-21' && [14, 16].includes(inicio)) {
-      results.push('blocked');
+      const { error } = await db.from('pendencias').upsert({
+        bloco,
+        apartamento,
+        descricao: `Planilha: reserva de 21/12/2026, das ${inicio}h às ${inicio + 2}h, sobrepõe a reserva excepcional das 15h às 17h.`,
+        chave_planilha: `bloqueio:${data}:${inicio}:${bloco}:${apartamento}`,
+      }, { onConflict: 'chave_planilha', ignoreDuplicates: true });
+      results.push(error ? 'error' : 'blocked');
       continue;
     }
 
