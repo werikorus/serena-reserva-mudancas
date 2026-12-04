@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Charts from './charts';
+import PendingReservations from './pending-reservations';
 import { GoogleIcon, Icon } from './icons';
 import { blocos, slots, numero, horario, hoje } from './reservation-options';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -360,14 +361,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
 
         {showCharts && <Charts token={token} />}
 
-        <section id="pendencias" className="panel pending" hidden={!showPending}>
-          <div className="panel-heading"><h1>Pendências</h1><p>Registros da lista original que precisam de revisão.</p></div>
-          <ul>
-            <li><strong>Bloco 01 · Apto 406</strong><span>Data não informada.</span></li>
-            <li><strong>Bloco 04 · Apto 210</strong><span>21/12, das 15h às 17h. Os dois horários sobrepostos estão bloqueados.</span></li>
-            <li><strong>Bloco 05 · Apto 109</strong><span>Conflito com o Apto 204 em 19/12, das 10h às 12h. A reserva do 204 foi mantida provisoriamente.</span></li>
-          </ul>
-        </section>
+        {showPending && <PendingReservations token={token} />}
         <footer>
           Desenvolvido por <a className="font-semibold text-blue-700 underline underline-offset-2" href="https://www.linkedin.com/in/werikorus/" target="_blank" rel="noopener noreferrer">Werik</a>
         </footer>

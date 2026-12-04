@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { blocos, slots, hoje, type ReservationStats } from '../../reservation-options';
+import { blocos, slots, hoje, type PendingReservation, type ReservationStats } from '../../reservation-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,11 +77,29 @@ async function reservationStats(client: ReturnType<typeof db>, params: URLSearch
   }
 }
 
+async function openPendingReservations(client: ReturnType<typeof db>) {
+  const pendencias: PendingReservation[] = [];
+  let before: number | undefined;
+  while (true) {
+    const page = client.from('pendencias').select('id,bloco,apartamento,descricao')
+      .is('resolvida_em', null).order('id', { ascending: false }).limit(500);
+    if (before !== undefined) page.lt('id', before);
+
+    const { data, error } = await page;
+    if (error) return reply({ error: 'Não foi possível consultar as pendências.' }, 500);
+    if (data.length === 0) return reply({ pendencias });
+
+    pendencias.push(...data);
+    before = data[data.length - 1].id;
+  }
+}
+
 export async function GET(req: Request) {
   try {
     const auth = await authenticate(req);
     if (!auth) return reply({ error: 'Entre com sua conta Google.' }, 401);
     const params = new URL(req.url).searchParams;
+    if (params.has('pending')) return await openPendingReservations(auth.client);
     if (params.has('stats')) return await reservationStats(auth.client, params);
     if (params.has('page')) {
       const page = Number(params.get('page'));

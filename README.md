@@ -25,3 +25,7 @@ A instalação nova inclui 20 reservas de dezembro de 2026. As três pendências
 Execute `npm run build` para verificar a compilação de produção. O repositório inclui o arquivo de exemplo das variáveis de ambiente. Configure os valores reais diretamente no ambiente de execução e no painel do Supabase.
 
 Use um repositório privado se os registros e as pendências de exemplo forem dados reais do condomínio. Para publicar o site, defina as variáveis do `.env.example` na hospedagem e inclua a URL publicada na configuração de redirecionamento do Supabase.
+
+## Pendências
+
+Execute [migrations/add-pending-reservations.sql](migrations/add-pending-reservations.sql) no SQL Editor do Supabase, inclusive em instalações novas. Cadastre os registros em `public.pendencias` com `bloco`, `apartamento` e `descricao`. Preencha `resolvida_em` quando a pendência for resolvida. O painel consulta os registros em aberto pelo servidor.

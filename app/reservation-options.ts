@@ -10,3 +10,10 @@ export type ReservationStats = {
   byBlock: Record<number, number>;
   bySlot: Record<number, number>;
 };
+
+export type PendingReservation = {
+  id: number;
+  bloco: number;
+  apartamento: string;
+  descricao: string;
+};
