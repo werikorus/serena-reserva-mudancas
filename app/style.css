@@ -285,6 +285,23 @@ select {
   background: linear-gradient(to top, #244dc7, #6380ef);
 }
 
+@supports not (view-transition-name: dashboard-section) {
+  .screen-enter { animation: screen-enter 360ms cubic-bezier(.2, .7, .3, 1); }
+}
+
+:root { view-transition-name: none; }
+.dashboard-section { view-transition-name: dashboard-section; }
+::view-transition { pointer-events: none; }
+::view-transition-group(dashboard-section) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(.22, .61, .36, 1);
+}
+::view-transition-old(dashboard-section) {
+  animation: section-out 210ms ease-out both;
+}
+::view-transition-new(dashboard-section) {
+  animation: screen-enter 340ms cubic-bezier(.22, .61, .36, 1) 80ms both;
+}
 .content-enter { animation: content-enter 200ms ease-out; }
 .skeleton {
   background-image: linear-gradient(100deg, transparent 36%, #fff 50%, transparent 64%);
@@ -293,6 +310,11 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  @supports not (view-transition-name: dashboard-section) {
+    .screen-enter { animation: content-enter 220ms ease-out; }
+  }
+  ::view-transition-old(dashboard-section) { animation-name: section-fade-out; }
+  ::view-transition-new(dashboard-section) { animation-name: content-enter; }
   .skeleton {
     background-image: none;
     animation: skeleton-pulse 1.25s ease-in-out infinite alternate;
@@ -316,6 +338,14 @@ select {
   .chart-column-fill strong { animation: content-enter 220ms ease-out 160ms both; }
 }
 
+@keyframes screen-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes section-out {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes section-fade-out { to { opacity: 0; } }
 @keyframes content-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes skeleton-pulse { from { opacity: 1; } to { opacity: .65; } }

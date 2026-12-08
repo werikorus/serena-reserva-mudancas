@@ -1,11 +1,12 @@
 'use client';
 
 import Image from 'next/image';
+import { flushSync } from 'react-dom';
 import Charts from './charts';
 import PendingReservations, { usePendingReservations } from './pending-reservations';
 import { GoogleIcon, Icon } from './icons';
 import { blocos, slots, numero, horario, hoje } from './reservation-options';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 
@@ -253,12 +254,32 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
   }
   const pageCount = Math.max(1, Math.ceil(resultCount / 10));
 
+  const transitionToSection = useCallback((hash: string) => {
+    if (typeof document.startViewTransition !== 'function') {
+      setSectionHash(hash);
+      return;
+    }
+
+    document.startViewTransition(() => {
+      flushSync(() => setSectionHash(hash));
+    });
+  }, []);
+
   useEffect(() => {
-    const updateSection = () => setSectionHash(window.location.hash);
-    updateSection();
+    setSectionHash(window.location.hash);
+    const updateSection = () => transitionToSection(window.location.hash);
     window.addEventListener('hashchange', updateSection);
     return () => window.removeEventListener('hashchange', updateSection);
-  }, []);
+  }, [transitionToSection]);
+
+  function followSection(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const { hash } = event.currentTarget;
+    event.preventDefault();
+    if (hash === window.location.hash) return;
+    window.history.pushState(null, '', hash);
+    transitionToSection(hash);
+  }
 
   useEffect(() => {
     if (sectionHash) window.scrollTo({ top: 0 });
@@ -331,7 +352,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
     <div className={sidebarCollapsed ? 'dashboard sidebar-collapsed' : 'dashboard'}>
       <aside className="sidebar">
         <div className="sidebar-header">
-          <a className="brand" href="#visao-geral" aria-label="Agenda de Mudanças" title={sidebarCollapsed ? 'Agenda de Mudanças' : undefined}>
+          <a className="brand" href="#visao-geral" onClick={followSection} aria-label="Agenda de Mudanças" title={sidebarCollapsed ? 'Agenda de Mudanças' : undefined}>
             <span className="brand-icon"><Icon name="building" /></span>
             <span className="sidebar-label">Agenda de Mudanças</span>
           </a>
@@ -355,7 +376,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
             { hash: '#graficos', label: 'Gráficos', icon: 'chart', active: showCharts },
             { hash: '#pendencias', label: 'Pendências', icon: 'pending', active: showPending },
           ] as const).map(({ hash, label, icon, active }) => (
-            <a key={hash} href={hash} aria-current={active ? 'page' : undefined} aria-label={label} title={sidebarCollapsed ? label : undefined}>
+            <a key={hash} href={hash} onClick={followSection} aria-current={active ? 'page' : undefined} aria-label={label} title={sidebarCollapsed ? label : undefined}>
               <Icon name={icon} /><span className="sidebar-label">{label}</span>
             </a>
           ))}
@@ -368,170 +389,172 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
 
       <main id="visao-geral">
         <div className="topbar"><span>Painel do condomínio</span><div className="account"><AccountProfile name={displayName} email={session.user.email} photo={profilePhoto} />{master && <span>· Conta master</span>}<button type="button" onClick={onSignOut}><Icon name="logout" /> Sair</button></div></div>
-        {authError && <div role="alert" className="feedback error">{authError}</div>}
-        <div hidden={!showOverview}>
-          <header className="hero">
-            <div><h1>Agenda de mudanças</h1><p>Reserve e acompanhe os horários de mudança do condomínio.</p></div>
-            <a className="hero-button" href="#nova-reserva"><Icon name="calendarPlus" /> Agendar mudança</a>
-          </header>
+        <div className="dashboard-section">
+          {authError && <div role="alert" className="feedback error">{authError}</div>}
+          <div className="screen-enter" hidden={!showOverview}>
+            <header className="hero">
+              <div><h1>Agenda de mudanças</h1><p>Reserve e acompanhe os horários de mudança do condomínio.</p></div>
+              <a className="hero-button" href="#nova-reserva" onClick={followSection}><Icon name="calendarPlus" /> Agendar mudança</a>
+            </header>
 
-          <dl className="stats">
-            <div><span className="metric-icon blue"><Icon name="building" /></span><div><dt>Blocos</dt><dd>{numero(blocos.length)}</dd></div></div>
-            <div><span className="metric-icon violet"><Icon name="calendarCheck" /></span><div><dt>Reservas cadastradas</dt><dd>{result?.total ?? '—'}</dd></div></div>
-            <div><span className="metric-icon mint"><Icon name="clock" /></span><div><dt>Horários por bloco</dt><dd>{numero(slots.length)}</dd></div></div>
-          </dl>
-        </div>
+            <dl className="stats">
+              <div><span className="metric-icon blue"><Icon name="building" /></span><div><dt>Blocos</dt><dd>{numero(blocos.length)}</dd></div></div>
+              <div><span className="metric-icon violet"><Icon name="calendarCheck" /></span><div><dt>Reservas cadastradas</dt><dd>{result?.total ?? '—'}</dd></div></div>
+              <div><span className="metric-icon mint"><Icon name="clock" /></span><div><dt>Horários por bloco</dt><dd>{numero(slots.length)}</dd></div></div>
+            </dl>
+          </div>
 
-        {loadError && !showPending && !showCharts && <div role="alert" className="feedback error">Não foi possível carregar as reservas. <button type="button" onClick={load}>Tentar novamente</button></div>}
+          {loadError && !showPending && !showCharts && <div role="alert" className="feedback error">Não foi possível carregar as reservas. <button type="button" onClick={load}>Tentar novamente</button></div>}
 
-        <div className={showOverview ? 'workspace' : undefined} hidden={showPending || showCharts}>
-          <section id="nova-reserva" className={showReservation ? undefined : 'panel reservation-form'} hidden={showAppointments || showPending}>
-            {showReservation ? (
-              <header className="reservation-banner">
-                <span className="reservation-banner-icon"><Icon name={edit === null ? 'calendarPlus' : 'pencil'} /></span>
-                <div>
-                  <h1>{edit === null ? 'Nova reserva' : 'Editar reserva'}</h1>
-                  <p>Informe o bloco e o apartamento e escolha um horário para a mudança.</p>
+          <div className={showOverview ? 'workspace screen-enter' : undefined} hidden={showPending || showCharts}>
+            <section id="nova-reserva" className={showReservation ? 'screen-enter' : 'panel reservation-form'} hidden={showAppointments || showPending}>
+              {showReservation ? (
+                <header className="reservation-banner">
+                  <span className="reservation-banner-icon"><Icon name={edit === null ? 'calendarPlus' : 'pencil'} /></span>
+                  <div>
+                    <h1>{edit === null ? 'Nova reserva' : 'Editar reserva'}</h1>
+                    <p>Informe o bloco e o apartamento e escolha um horário para a mudança.</p>
+                  </div>
+                </header>
+              ) : (
+                <div className="panel-heading"><h1>{edit === null ? 'Nova reserva' : 'Editar reserva'}</h1><p>Cada bloco aceita uma reserva por data e horário.</p></div>
+              )}
+              <form className={showReservation ? 'reservation-layout' : undefined} onSubmit={submit}>
+                <div className={showReservation ? 'panel reservation-fields' : 'reservation-fields'}>
+                  {showReservation && <h2>Dados do agendamento</h2>}
+                  <fieldset><legend>Bloco</legend><div className="blocks">{blocos.map(n => <button type="button" key={n} aria-pressed={bloco === n} onClick={() => { setBloco(n); setInicio(null); }}>{numero(n)}</button>)}</div></fieldset>
+                  <div className="fields">
+                    <label>Apartamento<input ref={appointment} value={apt} inputMode="numeric" maxLength={3} placeholder="Ex.: 106" onChange={e => setApt(e.target.value.replace(/\D/g, ''))} /></label>
+                    <label>Data<input type="date" min={master ? undefined : hoje()} value={data} onChange={e => { setData(e.target.value); setInicio(null); }} /></label>
+                  </div>
+                  <fieldset><legend>Horários da mudança</legend><div className="slots">{slots.map(h => {
+                    const reservation = occupied(h);
+                    const unavailable = blocked(h);
+                    const flagged = unavailable || hasPending(bloco, data, h);
+                    return <button type="button" key={h} className={flagged ? 'slot-pending' : undefined} disabled={!ready || !data || Boolean(reservation) || unavailable} aria-pressed={inicio === h && !reservation} onClick={() => { setInicio(h); setNotice(null); }}>
+                      <strong>{horario(h)}</strong>
+                      <small>{flagged ? 'Com pendência' : !ready || !data ? 'Indisponível' : reservation ? `Reservado · Apto ${reservation.apartamento}` : inicio === h ? 'Selecionado' : 'Disponível'}</small>
+                    </button>;
+                  })}</div></fieldset>
+                  {data && slots.some(h => blocked(h) || hasPending(bloco, data, h)) && (
+                    <a className="pending-link" href="#pendencias" onClick={followSection}>Ver detalhes em Pendências</a>
+                  )}
+                  {selectedSlotTaken && <div className="feedback error" role="status">O horário selecionado acabou de ser reservado neste bloco. Escolha outro horário.</div>}
                 </div>
-              </header>
-            ) : (
-              <div className="panel-heading"><h1>{edit === null ? 'Nova reserva' : 'Editar reserva'}</h1><p>Cada bloco aceita uma reserva por data e horário.</p></div>
-            )}
-            <form className={showReservation ? 'reservation-layout' : undefined} onSubmit={submit}>
-              <div className={showReservation ? 'panel reservation-fields' : 'reservation-fields'}>
-                {showReservation && <h2>Dados do agendamento</h2>}
-                <fieldset><legend>Bloco</legend><div className="blocks">{blocos.map(n => <button type="button" key={n} aria-pressed={bloco === n} onClick={() => { setBloco(n); setInicio(null); }}>{numero(n)}</button>)}</div></fieldset>
-                <div className="fields">
-                  <label>Apartamento<input ref={appointment} value={apt} inputMode="numeric" maxLength={3} placeholder="Ex.: 106" onChange={e => setApt(e.target.value.replace(/\D/g, ''))} /></label>
-                  <label>Data<input type="date" min={master ? undefined : hoje()} value={data} onChange={e => { setData(e.target.value); setInicio(null); }} /></label>
-                </div>
-                <fieldset><legend>Horários da mudança</legend><div className="slots">{slots.map(h => {
-                  const reservation = occupied(h);
-                  const unavailable = blocked(h);
-                  const flagged = unavailable || hasPending(bloco, data, h);
-                  return <button type="button" key={h} className={flagged ? 'slot-pending' : undefined} disabled={!ready || !data || Boolean(reservation) || unavailable} aria-pressed={inicio === h && !reservation} onClick={() => { setInicio(h); setNotice(null); }}>
-                    <strong>{horario(h)}</strong>
-                    <small>{flagged ? 'Com pendência' : !ready || !data ? 'Indisponível' : reservation ? `Reservado · Apto ${reservation.apartamento}` : inicio === h ? 'Selecionado' : 'Disponível'}</small>
-                  </button>;
-                })}</div></fieldset>
-                {data && slots.some(h => blocked(h) || hasPending(bloco, data, h)) && (
-                  <a className="pending-link" href="#pendencias">Ver detalhes em Pendências</a>
-                )}
-                {selectedSlotTaken && <div className="feedback error" role="status">O horário selecionado acabou de ser reservado neste bloco. Escolha outro horário.</div>}
-              </div>
 
-              <div className={showReservation ? 'panel reservation-review' : 'reservation-actions'}>
-                {showReservation && (
-                  <>
-                    <h2><Icon name="calendarCheck" /> Resumo da reserva</h2>
-                    <dl>
-                      <div><dt>Bloco</dt><dd>{numero(bloco)}</dd></div>
-                      <div><dt>Apartamento</dt><dd>{apt || 'A informar'}</dd></div>
-                      <div><dt>Data</dt><dd>{data ? dataCurta(data) : 'A definir'}</dd></div>
-                      <div><dt>Horário</dt><dd>{inicio !== null && !selectedSlotTaken ? horario(inicio) : 'A selecionar'}</dd></div>
-                    </dl>
-                    <p className="reservation-review-note">Cada bloco aceita uma reserva por data e horário.</p>
-                  </>
-                )}
-                {notice?.area === 'form' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
-                <button className="primary" disabled={!canSave}>{busy ? 'Aguarde…' : edit === null ? 'Confirmar agendamento' : 'Salvar alteração'}</button>
-                {edit !== null && <button className="cancel-edit" type="button" onClick={reset}>Cancelar edição</button>}
-              </div>
-            </form>
-          </section>
-
-          <section id="agendamentos" hidden={showReservation || showPending} className={showAppointments ? undefined : 'panel'}>
-            {showAppointments ? (
-              <header className="reservation-banner appointments-banner">
-                <span className="reservation-banner-icon"><Icon name="calendar" /></span>
-                <div>
-                  <h1>Agendamentos</h1>
-                  <p>Consulte os horários de mudança por bloco ou por data.</p>
+                <div className={showReservation ? 'panel reservation-review' : 'reservation-actions'}>
+                  {showReservation && (
+                    <>
+                      <h2><Icon name="calendarCheck" /> Resumo da reserva</h2>
+                      <dl>
+                        <div><dt>Bloco</dt><dd>{numero(bloco)}</dd></div>
+                        <div><dt>Apartamento</dt><dd>{apt || 'A informar'}</dd></div>
+                        <div><dt>Data</dt><dd>{data ? dataCurta(data) : 'A definir'}</dd></div>
+                        <div><dt>Horário</dt><dd>{inicio !== null && !selectedSlotTaken ? horario(inicio) : 'A selecionar'}</dd></div>
+                      </dl>
+                      <p className="reservation-review-note">Cada bloco aceita uma reserva por data e horário.</p>
+                    </>
+                  )}
+                  {notice?.area === 'form' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
+                  <button className="primary" disabled={!canSave}>{busy ? 'Aguarde…' : edit === null ? 'Confirmar agendamento' : 'Salvar alteração'}</button>
+                  {edit !== null && <button className="cancel-edit" type="button" onClick={reset}>Cancelar edição</button>}
                 </div>
-                <a className="hero-button" href="#nova-reserva"><Icon name="calendarPlus" /> Nova reserva</a>
-              </header>
-            ) : (
-              <div className="panel-heading"><h1>Agendamentos</h1><p>{ready ? reservationCount : 'Consulte as reservas por bloco ou por data.'}</p></div>
-            )}
-            <div className={showAppointments ? 'panel appointment-list' : undefined}>
-              {notice?.area === 'list' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
-              <div className="fields filters">
-                <label>Bloco<select value={filter} onChange={e => { setFilter(Number(e.target.value)); goToPage(1); }}><option value={0}>Todos os blocos</option>{blocos.map(n => <option key={n} value={n}>Bloco {numero(n)}</option>)}</select></label>
-                <label>Data<input type="date" value={filterDate} onChange={e => { setFilterDate(e.target.value); goToPage(1); }} /></label>
-                {showAppointments && (filter !== 0 || filterDate) && (
-                  <button className="appointment-clear" type="button" onClick={() => { setFilter(0); setFilterDate(''); goToPage(1); }}>Limpar filtros</button>
-                )}
-              </div>
-              {showAppointments && <p className="appointment-count" role="status">{ready ? reservationCount : ''}</p>}
-              {ready && filtered.length > 0 ? (
-                Array.from(appointmentGroups, ([date, reservations]) => (
-                  <div className={date ? 'appointment-day content-enter' : 'content-enter'} key={date}>
-                    {date && (
-                      <h2 className="appointment-date">
-                        <Icon name="calendar" />
-                        <time dateTime={date}>{weekday.format(new Date(date))} <span>· {dataCurta(date)}</span></time>
-                      </h2>
-                    )}
-                    <ul className="reservations" aria-label={date ? `Agendamentos de ${dataCurta(date)}` : 'Lista de agendamentos'}>
-                      {reservations.map(r => {
-                        const flagged = hasPending(r.bloco, r.data, r.inicio);
-                        return (
-                          <li key={r.id}>
-                            <span className="block-badge" aria-hidden="true">{numero(r.bloco)}</span>
-                            <div className="reservation-info">
-                              <strong>Bloco {numero(r.bloco)} · Apto {r.apartamento}</strong>
-                              {!showAppointments && <small>{dataCurta(r.data)} · {horario(r.inicio)}</small>}
-                            </div>
-                            {flagged ? (
-                              <a className="appointment-time pending-indicator" href="#pendencias">
-                                <Icon name="pending" /> {showAppointments && (horario(r.inicio) + ' · ')}Com pendência
-                              </a>
-                            ) : showAppointments && <span className="appointment-time"><Icon name="clock" /> {horario(r.inicio)}</span>}
-                            {r.canManage && (
-                              <div className="actions">
-                                <button type="button" disabled={busy} onClick={() => startEdit(r)}><Icon name="pencil" /> Editar</button>
-                                <button type="button" disabled={busy} onClick={() => { if (confirm('Cancelar esta reserva?')) void mutate('DELETE', { id: r.id }); }}><Icon name="trash" /> Excluir</button>
+              </form>
+            </section>
+
+            <section id="agendamentos" hidden={showReservation || showPending} className={showAppointments ? 'screen-enter' : 'panel'}>
+              {showAppointments ? (
+                <header className="reservation-banner appointments-banner">
+                  <span className="reservation-banner-icon"><Icon name="calendar" /></span>
+                  <div>
+                    <h1>Agendamentos</h1>
+                    <p>Consulte os horários de mudança por bloco ou por data.</p>
+                  </div>
+                  <a className="hero-button" href="#nova-reserva" onClick={followSection}><Icon name="calendarPlus" /> Nova reserva</a>
+                </header>
+              ) : (
+                <div className="panel-heading"><h1>Agendamentos</h1><p>{ready ? reservationCount : 'Consulte as reservas por bloco ou por data.'}</p></div>
+              )}
+              <div className={showAppointments ? 'panel appointment-list' : undefined}>
+                {notice?.area === 'list' && <div className={`feedback ${notice.error ? 'error' : ''}`} role="status">{notice.text}</div>}
+                <div className="fields filters">
+                  <label>Bloco<select value={filter} onChange={e => { setFilter(Number(e.target.value)); goToPage(1); }}><option value={0}>Todos os blocos</option>{blocos.map(n => <option key={n} value={n}>Bloco {numero(n)}</option>)}</select></label>
+                  <label>Data<input type="date" value={filterDate} onChange={e => { setFilterDate(e.target.value); goToPage(1); }} /></label>
+                  {showAppointments && (filter !== 0 || filterDate) && (
+                    <button className="appointment-clear" type="button" onClick={() => { setFilter(0); setFilterDate(''); goToPage(1); }}>Limpar filtros</button>
+                  )}
+                </div>
+                {showAppointments && <p className="appointment-count" role="status">{ready ? reservationCount : ''}</p>}
+                {ready && filtered.length > 0 ? (
+                  Array.from(appointmentGroups, ([date, reservations]) => (
+                    <div className={date ? 'appointment-day content-enter' : 'content-enter'} key={date}>
+                      {date && (
+                        <h2 className="appointment-date">
+                          <Icon name="calendar" />
+                          <time dateTime={date}>{weekday.format(new Date(date))} <span>· {dataCurta(date)}</span></time>
+                        </h2>
+                      )}
+                      <ul className="reservations" aria-label={date ? `Agendamentos de ${dataCurta(date)}` : 'Lista de agendamentos'}>
+                        {reservations.map(r => {
+                          const flagged = hasPending(r.bloco, r.data, r.inicio);
+                          return (
+                            <li key={r.id}>
+                              <span className="block-badge" aria-hidden="true">{numero(r.bloco)}</span>
+                              <div className="reservation-info">
+                                <strong>Bloco {numero(r.bloco)} · Apto {r.apartamento}</strong>
+                                {!showAppointments && <small>{dataCurta(r.data)} · {horario(r.inicio)}</small>}
                               </div>
-                            )}
-                          </li>
-                        );
-                      })}
+                              {flagged ? (
+                                <a className="appointment-time pending-indicator" href="#pendencias" onClick={followSection}>
+                                  <Icon name="pending" /> {showAppointments && (horario(r.inicio) + ' · ')}Com pendência
+                                </a>
+                              ) : showAppointments && <span className="appointment-time"><Icon name="clock" /> {horario(r.inicio)}</span>}
+                              {r.canManage && (
+                                <div className="actions">
+                                  <button type="button" disabled={busy} onClick={() => startEdit(r)}><Icon name="pencil" /> Editar</button>
+                                  <button type="button" disabled={busy} onClick={() => { if (confirm('Cancelar esta reserva?')) void mutate('DELETE', { id: r.id }); }}><Icon name="trash" /> Excluir</button>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))
+                ) : ready || loadError ? (
+                  <div className="empty content-enter" role="status">{ready ? 'Nenhuma reserva para os filtros selecionados.' : 'Reservas indisponíveis no momento.'}</div>
+                ) : (
+                  <div role="status">
+                    <span className="sr-only">Carregando reservas…</span>
+                    <ul className="reservations" aria-hidden="true">
+                      {[0, 1, 2, 3].map(index => (
+                        <li key={index}>
+                          <span className="skeleton skeleton-badge" />
+                          <span className="skeleton-reservation-info">
+                            <span className="skeleton skeleton-line" />
+                            {!showAppointments && <span className="skeleton skeleton-line skeleton-line-short" />}
+                          </span>
+                          {showAppointments && <span className="appointment-time skeleton skeleton-time" />}
+                        </li>
+                      ))}
                     </ul>
                   </div>
-                ))
-              ) : ready || loadError ? (
-                <div className="empty content-enter" role="status">{ready ? 'Nenhuma reserva para os filtros selecionados.' : 'Reservas indisponíveis no momento.'}</div>
-              ) : (
-                <div role="status">
-                  <span className="sr-only">Carregando reservas…</span>
-                  <ul className="reservations" aria-hidden="true">
-                    {[0, 1, 2, 3].map(index => (
-                      <li key={index}>
-                        <span className="skeleton skeleton-badge" />
-                        <span className="skeleton-reservation-info">
-                          <span className="skeleton skeleton-line" />
-                          {!showAppointments && <span className="skeleton skeleton-line skeleton-line-short" />}
-                        </span>
-                        {showAppointments && <span className="appointment-time skeleton skeleton-time" />}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {ready && pageCount > 1 && (
-                <nav className="pagination" aria-label="Páginas de agendamentos">
-                  <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>Anterior</button>
-                  <span aria-live="polite">Página {page} de {pageCount}</span>
-                  <button type="button" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>Próxima</button>
-                </nav>
-              )}
-            </div>
-          </section>
+                )}
+                {ready && pageCount > 1 && (
+                  <nav className="pagination" aria-label="Páginas de agendamentos">
+                    <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>Anterior</button>
+                    <span aria-live="polite">Página {page} de {pageCount}</span>
+                    <button type="button" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>Próxima</button>
+                  </nav>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {showCharts && <Charts token={token} />}
+
+          {showPending && <PendingReservations {...pending} />}
         </div>
-
-        {showCharts && <Charts token={token} />}
-
-        {showPending && <PendingReservations {...pending} />}
       </main>
     </div>
   );

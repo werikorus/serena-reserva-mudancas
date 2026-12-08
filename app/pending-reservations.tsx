@@ -42,7 +42,7 @@ export function usePendingReservations(token: string) {
 
 export default function PendingReservations({ current, retry }: ReturnType<typeof usePendingReservations>) {
   return (
-    <section id="pendencias" className="panel pending" aria-labelledby="pending-heading">
+    <section id="pendencias" className="panel pending screen-enter" aria-labelledby="pending-heading">
       <div className="panel-heading">
         <h1 id="pending-heading">Pendências</h1>
         <p>Registros de mudanças que ainda precisam de revisão.</p>

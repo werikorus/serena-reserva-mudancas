@@ -119,7 +119,7 @@ export default function Charts({ token }: { token: string }) {
   }
 
   return (
-    <section id="graficos" aria-labelledby="charts-heading" className="charts">
+    <section id="graficos" aria-labelledby="charts-heading" className="charts screen-enter">
       <header className="charts-heading">
         <div><h1 id="charts-heading">Gráficos de mudanças</h1><p>Acompanhe as reservas por data, bloco e horário.</p></div>
       </header>
