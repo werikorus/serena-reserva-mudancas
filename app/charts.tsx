@@ -148,19 +148,35 @@ export default function Charts({ token }: { token: string }) {
       </div>
 
       {!valid && <p className="feedback error" role="status">Informe as duas datas. A data final deve ser igual ou posterior à inicial.</p>}
-      {valid && !current && <p className="empty" role="status">Carregando gráficos…</p>}
+      {valid && !current && (
+        <div className="chart-loading" role="status">
+          <span className="sr-only">Carregando gráficos…</span>
+          <div className="stats chart-stats" aria-hidden="true">
+            {[0, 1, 2].map(index => (
+              <div key={index}>
+                <span className="metric-icon skeleton" />
+                <span className="skeleton skeleton-label" />
+              </div>
+            ))}
+          </div>
+          <div className="panel chart-card" aria-hidden="true">
+            <div className="skeleton skeleton-title" />
+            <div className="skeleton skeleton-plot" />
+          </div>
+        </div>
+      )}
       {valid && current && 'error' in current && (
         <div className="feedback error" role="alert">Não foi possível carregar os gráficos. <button type="button" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button></div>
       )}
       {valid && stats && (
         <>
-          <dl className="stats chart-stats" aria-live="polite">
+          <dl className="stats chart-stats content-enter" aria-live="polite">
             <div><span className="metric-icon blue"><Icon name="calendarCheck" /></span><div><dt>Reservas no período</dt><dd>{count.format(stats.total)}</dd></div></div>
             <div><span className="metric-icon violet"><Icon name="calendar" /></span><div><dt>Dias com reservas</dt><dd>{count.format(Object.keys(stats.byDate).length)}</dd></div></div>
             <div><span className="metric-icon mint"><Icon name="building" /></span><div><dt>Blocos com reservas</dt><dd>{count.format(Object.keys(stats.byBlock).length)}</dd></div></div>
           </dl>
-          {stats.total === 0 ? <p className="empty">Nenhuma reserva para os filtros selecionados.</p> : (
-            <div className="chart-grid">
+          {stats.total === 0 ? <p className="empty content-enter">Nenhuma reserva para os filtros selecionados.</p> : (
+            <div className="chart-grid content-enter">
               <figure className="panel chart-card chart-timeline">
                 <figcaption>Evolução das reservas</figcaption>
                 <div className="chart-scroll" tabIndex={0} role="region" aria-label="Evolução das reservas por período">

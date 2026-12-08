@@ -48,7 +48,18 @@ export default function PendingReservations({ current, retry }: ReturnType<typeo
         <p>Registros de mudanças que ainda precisam de revisão.</p>
       </div>
       {!current ? (
-        <p className="empty" role="status">Carregando pendências…</p>
+        <div role="status">
+          <span className="sr-only">Carregando pendências…</span>
+          <ul className="pending-skeleton" aria-hidden="true">
+            {[0, 1, 2].map(index => (
+              <li key={index}>
+                <span className="skeleton skeleton-line" />
+                <span className="skeleton skeleton-time" />
+                <span className="skeleton skeleton-line skeleton-line-short" />
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : current.rows === null ? (
         <div className="feedback error" role="alert">
           Não foi possível carregar as pendências. <button type="button" onClick={retry}>Tentar novamente</button>
@@ -56,7 +67,7 @@ export default function PendingReservations({ current, retry }: ReturnType<typeo
       ) : current.rows.length === 0 ? (
         <p className="empty" role="status">Nenhuma pendência em aberto.</p>
       ) : (
-        <ul>
+        <ul className="content-enter">
           {current.rows.map(row => (
             <li key={row.id}>
               <strong>Bloco {numero(row.bloco)} · Apto {row.apartamento}</strong>

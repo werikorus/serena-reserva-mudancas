@@ -465,7 +465,7 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
               {showAppointments && <p className="appointment-count" role="status">{ready ? reservationCount : ''}</p>}
               {ready && filtered.length > 0 ? (
                 Array.from(appointmentGroups, ([date, reservations]) => (
-                  <div className={date ? 'appointment-day' : undefined} key={date}>
+                  <div className={date ? 'appointment-day content-enter' : 'content-enter'} key={date}>
                     {date && (
                       <h2 className="appointment-date">
                         <Icon name="calendar" />
@@ -499,8 +499,24 @@ function ReservationDashboard({ session, onSignOut, authError }: { session: Sess
                     </ul>
                   </div>
                 ))
+              ) : ready || loadError ? (
+                <div className="empty content-enter" role="status">{ready ? 'Nenhuma reserva para os filtros selecionados.' : 'Reservas indisponíveis no momento.'}</div>
               ) : (
-                <div className="empty" role="status">{ready ? 'Nenhuma reserva para os filtros selecionados.' : loadError ? 'Reservas indisponíveis no momento.' : 'Carregando reservas…'}</div>
+                <div role="status">
+                  <span className="sr-only">Carregando reservas…</span>
+                  <ul className="reservations" aria-hidden="true">
+                    {[0, 1, 2, 3].map(index => (
+                      <li key={index}>
+                        <span className="skeleton skeleton-badge" />
+                        <span className="skeleton-reservation-info">
+                          <span className="skeleton skeleton-line" />
+                          {!showAppointments && <span className="skeleton skeleton-line skeleton-line-short" />}
+                        </span>
+                        {showAppointments && <span className="appointment-time skeleton skeleton-time" />}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
               {ready && pageCount > 1 && (
                 <nav className="pagination" aria-label="Páginas de agendamentos">

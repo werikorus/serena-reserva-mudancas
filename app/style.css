@@ -244,7 +244,6 @@ select {
   position: relative;
   width: min(65%, 52px);
   border-radius: 6px 6px 0 0;
-  background: linear-gradient(to top, #244dc7, #6380ef);
 }
 .chart-column-fill strong {
   position: absolute;
@@ -259,6 +258,58 @@ select {
 .chart-track { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 8px; background: #edf1f8; }
 .chart-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #244dc7, #6380ef); }
 .chart-slots .chart-track span { background: linear-gradient(90deg, #087065, #15998b); }
+
+.skeleton { background-color: #dce4f1; border-radius: 8px; }
+.skeleton-label { width: min(60%, 145px); height: 16px; }
+.skeleton-title { width: min(55%, 190px); height: 27px; margin-bottom: 16px; }
+.skeleton-plot { height: 181px; }
+.skeleton-badge { width: 35px; height: 35px; flex: none; }
+.skeleton-reservation-info { display: grid; gap: 6px; flex: 1; }
+.skeleton-line { display: block; width: min(100%, 145px); height: 14px; }
+.skeleton-line-short { width: min(75%, 105px); height: 12px; }
+.skeleton.skeleton-time { width: 74px; height: 24px; background-color: #dce4f1; }
+.pending .pending-skeleton li { background: white; border-left-color: var(--line); }
+.pending .pending-skeleton .skeleton-time { margin-block: 8px; }
+
+.chart-column-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, #244dc7, #6380ef);
+}
+
+.content-enter { animation: content-enter 200ms ease-out; }
+.skeleton {
+  background-image: linear-gradient(100deg, transparent 36%, #fff 50%, transparent 64%);
+  background-size: 250% 100%;
+  animation: skeleton-shimmer 1.25s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    background-image: none;
+    animation: skeleton-pulse 1.25s ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart-column-fill::before {
+    transform-origin: bottom;
+    animation: chart-column-grow 520ms cubic-bezier(.2, .7, .3, 1) both;
+  }
+  .chart-track span {
+    transform-origin: left;
+    animation: chart-bar-grow 520ms cubic-bezier(.2, .7, .3, 1) both;
+  }
+  .chart-column-fill strong { animation: content-enter 220ms ease-out 160ms both; }
+}
+
+@keyframes content-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes skeleton-pulse { from { opacity: 1; } to { opacity: .65; } }
+@keyframes chart-column-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes chart-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (max-width: 950px) {
   .chart-filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -375,7 +426,7 @@ select {
   padding: 10px 16px;
 }
 .appointment-list .reservation-info, .appointment-time { font-size: .9375rem; }
-.appointment-time { display: inline-flex; justify-self: start; align-items: center; gap: 7px; white-space: nowrap; padding: 5px 9px; border-radius: 8px; color: #344a72; background: #f1f5fc; font-variant-numeric: tabular-nums; }
+.appointment-time { display: inline-flex; justify-self: start; align-items: center; gap: 7px; white-space: nowrap; padding: 5px 9px; border-radius: 8px; color: #344a72; background-color: #f1f5fc; font-variant-numeric: tabular-nums; }
 .appointment-time .icon { width: 16px; height: 16px; }
 .appointment-list .actions { justify-self: end; }
 .appointment-list .actions button { min-height: 40px; }
